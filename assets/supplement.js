@@ -34,6 +34,7 @@
         reviewed_translation: "Русский перевод сверен по сборнику",
         provided_unaudited: "Перевод из сборника · ожидает сверки",
         awaiting_translation: "Русский перевод ожидается",
+        dot_subtitle_translation: "Перевод Дота · японский текст и таймкоды сопоставлены",
         audit_excerpt: "Перевод фрагмента для аудита",
         exact_text_translation: "Перевод совпадающей японской реплики",
         subtitle_formula: "Перевод названия или команды",
@@ -135,6 +136,7 @@
         const [ref, type, ja, ru, status,, title] = row;
         const episode = episodeLabel(row);
         const origin = data.subtitle_translation_origins[ref];
+        const subtitleImport = status === "dot_subtitle_translation" ? data.tracks[row[5][0]].translation_import : null;
         const book = bookFor(row);
         const bookNotes = book ? row[5][3].map(message => '<p class="muted">' + e(message) + '</p>').join("") : "";
         const translationNote = book?.translation_notes?.[ref];
@@ -146,7 +148,7 @@
                     "Русский фрагмент. Японский текст доступен на странице источника.") : "";
         const translationLabel = editionText || (book?.text_language === "ru" ? "Русский текст из файла новеллы" :
             translationNote && status === "databook_entry" ? "Перевод с редакторским уточнением" :
-            states[status] + (origin ? " · " + origin : ""));
+            [states[status], origin, subtitleImport?.archive, subtitleImport?.member].filter(Boolean).join(" · "));
         const clarification = translationNote ? '<p class="notice">' + e(translationNote.text) +
             ' <a href="' + e(translationNote.reference) + '" target="_blank" rel="noopener">Словарная статья 倍する</a></p>' : "";
         const citation = link ? sourceLink(ref,ref) : e(ref);

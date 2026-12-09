@@ -1,4 +1,4 @@
-const parts = ["data/part-01.js", "data/part-02.js", "data/part-03.js", "data/part-04.js", "data/part-05.js", "data/part-06.js"];
+const parts = ["data/part-01.js", "data/part-02.js", "data/part-03.js", "data/part-04.js", "data/part-05.js", "data/part-06.js", "data/part-07.js"];
 const scripts = ["assets/reader.js", "assets/supplement.js"];
 (() => {
     const status = document.getElementById("pages-loading");
