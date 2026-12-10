@@ -23,20 +23,9 @@
   more.id='quick-more';more.type='button';more.textContent='Показать ещё';more.hidden=true;
   $('termresults').after(more);
   const events=new AbortController();
-  const style=document.querySelector('.nav');
-  const navToggle=$('mobile-nav-toggle');
-  const compact=matchMedia('(max-width: 650px)');
-  function toggleNav(open) {
-    style.classList.toggle('nav-open',open);
-    navToggle.setAttribute('aria-expanded',String(open));
-  }
-  navToggle.addEventListener('click',()=>toggleNav(navToggle.getAttribute('aria-expanded')!=='true'));
-  style.addEventListener('click',e=>{if(compact.matches&&e.target.closest('button[data-tab]'))toggleNav(false);});
   function init(index) {
-    const {terms,stats,sources}=index;
+    const {terms,sources}=index;
     const sourceNames=new Map(sources);
-    const labels=['страниц','строк','словарных статей','употреблений','спорных моментов'];
-    $('stats').innerHTML=stats.map((n,i)=>'<div class="stat"><b>'+fmt.format(n)+'</b><span>'+labels[i]+'</span></div>').join('');
     for(const [id,col] of [['cat',6],['scope',7]])
       for(const value of [...new Set(terms.map(t=>t[col]))].sort()) $(id).add(new Option(value,value));
     for(const [id,label] of sourceNames)source.add(new Option(label,id));
