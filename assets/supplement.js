@@ -1314,13 +1314,14 @@
         const rawPage = isBookPage(rawSource);
         const source = rawPage ? rawSource : sources.get(route.get("source"));
         const note = notes.get(route.get("note"));
-        const power = byPower.get(route.get("power"));
+        const power = byPower.get(route.get("power") === "v20-power050" ? "v20-power010" : route.get("power"));
         if (!source && !note && !power) {
             if (!$("reference_page").classList.contains("hidden")) tab("sources");
             return;
         }
         $("reference_overview").innerHTML = source ? sourceOverview(source[0],rawPage) :
-            note ? noteOverview(note.id) : powerOverview(power.id);
+            note ? noteOverview(note.id) : powerOverview(power.id) +
+            (power.source_references || []).map(ref => '<article class="panel">' + quote(sources.get(ref),true,true) + '</article>').join("");
         document.title = $("reference_overview").querySelector("h2").textContent + " | MangaLex";
         if (detail.open) detail.close();
         tab("reference_page");
