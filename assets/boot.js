@@ -1,7 +1,7 @@
 (() => {
     'use strict';
     const parts=Array.from({length:7},(_,i)=>'data/part-0'+(i+1)+'.js');
-    const scripts=['assets/reader.js','assets/supplement.js'];
+    const scripts=['assets/reader.js','assets/supplement.js?v=3'];
     const bar=document.getElementById('pages-status');
     const status=document.getElementById('pages-loading');
     const retry=document.getElementById('pages-retry');

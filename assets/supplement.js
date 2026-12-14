@@ -579,6 +579,8 @@
         const collection = fullPages ? sourceRows.filter(isBookPage) : sourceRows;
         const entriesByKey = fullPages ? new Map(sourceRows.map(row => [key(row[0]),row])) : null;
         const novelPassages = id === "novels" ? sourceRows.filter(row => isBookEntry(row) && row[5][6] !== "partial") : [];
+        const seasons = id === "keyword_cards";
+        const scopeOf = row => seasons ? String(row[5][0]) : data.types[row[1]][0];
         let editionFilter;
         const renderCollection = () => {
             const query = searchTerms(input.value.trim());
@@ -588,7 +590,7 @@
             const candidates = exactBookEntry ? [exactBookEntry] :
                 query.search && novelPassages.length ? novelPassages : collection;
             const hits = uniqueSources(candidates.filter(row =>
-                (!selected || selected.has("*") || selected.has(data.types[row[1]][0])) &&
+                (!selected || selected.has("*") || selected.has(scopeOf(row))) &&
                 (!query.search || exactBookEntry || matchQuality([row[0],row[2],row[3],row[6],
                     fullPages ? row[5][2] : null,fullPages ? sourcePosition(row) : null,
                     fullPages ? bookFor(row).title : null], query))));
@@ -607,16 +609,17 @@
         };
         const editionLabels = {databook_souls:"SOULs.",databook_bootleg:"BOOTLEG",databook_masked:"MASKED",databook_unmasked:"UNMASKED",novel_safwy_1:"SAFWY · том 1",novel_safwy_2:"SAFWY · том 2"};
         editionLabels.novel_dtsts = data.dtsts.title;
-        if (fullPages) {
-            const options = new Map([["*",id === "novels" ? "Все новеллы" : "Все датабуки"]]);
+        if (fullPages || seasons) {
+            const options = new Map([["*",seasons ? "Все сезоны" : id === "novels" ? "Все новеллы" : "Все датабуки"]]);
             for (const row of collection) {
-                const edition = data.types[row[1]][0];
-                options.set(edition,editionLabels[edition] || editions.get(edition).title);
+                const edition = scopeOf(row);
+                options.set(edition,seasons ? "Сезон " + edition : editionLabels[edition] || editions.get(edition).title);
             }
-            editionFilter = filterButtons(options,new Set(["*"]),id === "novels" ? "Новелла" : "Датабук",
+            editionFilter = filterButtons(options,new Set(["*"]),seasons ? "Сезон TYBW" : id === "novels" ? "Новелла" : "Датабук",
                 renderCollection,{expanded:true,single:true,bulk:false});
-            editionFilter.choices.id = id + "_source_filters";
-            input.parentElement.after(editionFilter.container);
+            editionFilter.choices.id = id + "_choices";
+            editionFilter.choices.style.cssText = "display:flex;flex-wrap:wrap;gap:6px;margin:10px 0";
+            input.parentElement.after(editionFilter.choices);
         }
         input.oninput = renderCollection;
         renderCollection();
