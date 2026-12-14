@@ -407,8 +407,10 @@
                 if (single) {
                     selected.clear();
                     selected.add(value);
-                    container.open = false;
-                    heading.focus();
+                    if (!expanded) {
+                        container.open = false;
+                        heading.focus();
+                    }
                 } else if (selected.has(value)) selected.delete(value);
                 else selected.add(value);
                 update();
@@ -568,22 +570,26 @@
             '" placeholder="Поиск по тексту или ID"></div><p class="muted" aria-live="polite"></p>' +
             '<div class="catalog"></div>';
         const input = section.querySelector("input");
+        input.placeholder = "Поиск " + label + " · текст или ID";
         const count = section.querySelector("p");
         const results = section.querySelector(".catalog");
-        const sourceRows = data.records.filter(row => row[0].startsWith(prefix));
+        const editions = id === "novels" ? novels : databooks;
+        const sourceRows = data.records.filter(row => row[0].startsWith(prefix) &&
+            (!fullPages || editions.has(data.types[row[1]][0])));
         const collection = fullPages ? sourceRows.filter(isBookPage) : sourceRows;
         const entriesByKey = fullPages ? new Map(sourceRows.map(row => [key(row[0]),row])) : null;
         const novelPassages = id === "novels" ? sourceRows.filter(row => isBookEntry(row) && row[5][6] !== "partial") : [];
-        let bookSections;
+        let editionFilter;
         const renderCollection = () => {
             const query = searchTerms(input.value.trim());
-            const selected = sectionSources.get(id).selected;
-            const exactBookEntry = entriesByKey?.get(query.search);
+            const selected = editionFilter?.selected;
+            const exactBookEntry = entriesByKey?.get(query.search) ||
+                (id === "novels" && sources.get(data.dtsts.aliases?.[input.value.trim().toUpperCase()]));
             const candidates = exactBookEntry ? [exactBookEntry] :
                 query.search && novelPassages.length ? novelPassages : collection;
-            const hits = uniqueSources(candidates.filter(row => selected.has(sourceCategory(row[1])) &&
-                (!bookSections || bookSections.selected.has((sources.get(row[5][4]) ?? row)[5][2])) &&
-                (!query.search || matchQuality([row[0],row[2],row[3],row[6],
+            const hits = uniqueSources(candidates.filter(row =>
+                (!selected || selected.has("*") || selected.has(data.types[row[1]][0])) &&
+                (!query.search || exactBookEntry || matchQuality([row[0],row[2],row[3],row[6],
                     fullPages ? row[5][2] : null,fullPages ? sourcePosition(row) : null,
                     fullPages ? bookFor(row).title : null], query))));
             count.textContent = hits.length ?
@@ -601,21 +607,22 @@
         };
         const editionLabels = {databook_souls:"SOULs.",databook_bootleg:"BOOTLEG",databook_masked:"MASKED",databook_unmasked:"UNMASKED",novel_safwy_1:"SAFWY · том 1",novel_safwy_2:"SAFWY · том 2"};
         editionLabels.novel_dtsts = data.dtsts.title;
-        const sourceFilters = mountSources(id,input.parentElement,renderCollection,fullPages ? {
-            options: new Map(collection.map(row => [sourceCategory(row[1]),editionLabels[data.types[row[1]][0]]])),
-            label: "Издания",
-            bulk: false,
-        } : undefined);
         if (fullPages) {
-            const options = new Map(collection.map(row => [row[5][2],row[5][2]]));
-            bookSections = filterButtons(options,new Set(options.keys()),id === "novels" ? "Главы и разделы" : "Разделы датабуков",renderCollection,{expanded:true});
-            sourceFilters.container.after(bookSections.container);
+            const options = new Map([["*",id === "novels" ? "Все новеллы" : "Все датабуки"]]);
+            for (const row of collection) {
+                const edition = data.types[row[1]][0];
+                options.set(edition,editionLabels[edition] || editions.get(edition).title);
+            }
+            editionFilter = filterButtons(options,new Set(["*"]),id === "novels" ? "Новелла" : "Датабук",
+                renderCollection,{expanded:true,single:true,bulk:false});
+            editionFilter.choices.id = id + "_source_filters";
+            input.parentElement.after(editionFilter.container);
         }
         input.oninput = renderCollection;
         renderCollection();
     }
-    setupCollection("klub_outside","KO-","Klub Outside");
-    setupCollection("keyword_cards","KW-","KEY WORD");
+    setupCollection("klub_outside","KO-","по вопросам и ответам Кубо");
+    setupCollection("keyword_cards","KW-","по карточкам KEY WORD");
     setupCollection("databook","DB-","по датабукам",true);
     setupCollection("novels","NV-","по новеллам",true);
 
