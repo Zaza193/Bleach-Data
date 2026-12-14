@@ -32,7 +32,7 @@ const terms=d.terms.map((t,i)=>{
     for (const ref of notes.get(id).anime) sourceSets[i].add(source(rows.get(ref)[1]));
   return [t.id,t.ja,t.ru,t.reading,t.fandom_ru||t.reading_ru||'',summary(t.description[0])||t.cat,t.cat,t.scope,
     t.first_volume,t.first_page,t.frequency,names(t).map(norm),norm([...names(t),...t.description].join(' ')),
-    [...sourceSets[i]],Object.entries(t.volume_counts).filter(([,n])=>n).map(([v])=>v)];
+    [...sourceSets[i]],t.reading_ru||''];
 });
 if (new Set(terms.map(t=>t[0])).size!==d.terms.length) throw Error('Duplicate term ID');
 const stats=[d.meta.page_count,d.meta.source_lines,d.meta.term_count,d.meta.term_occurrences,d.meta.contradiction_count];
@@ -40,3 +40,17 @@ const result=JSON.stringify({stats,sources:[...sourceNames],terms});
 const out=path.join(repo,'data','glossary-index-v1.json.gz');
 fs.writeFileSync(out,gzipSync(result,{level:9}));
 console.log(terms.length+' terms; '+fs.statSync(out).size+' gzip bytes');
+// Share the actual catalog controls and card templates with the full reader.
+const reader=read('assets/reader.js'), supplement=read('assets/supplement.js').replaceAll('\r\n','\n');
+function between(text,start,end){
+  const i=text.indexOf(start),j=text.indexOf(end,i);
+  if(i<0||j<=i)throw Error('Missing glossary helper '+start);
+  return text.slice(i,j);
+}
+const shared=between(reader,'function previewDescription(','function techCard(')+
+  between(supplement,'function filterButtons(','    document.addEventListener("click", event => {\n        if (!event.target.closest(".filter-group"))')+
+  between(supplement,'function mountFacet(','    function termExplanation(');
+const startup=read('tools/glossary-start.cjs').replace('/*shared*/',()=>shared);
+fs.writeFileSync(path.join(repo,'assets/quick-glossary.js'),startup);
+// Local file previews cannot fetch a gzip file.
+fs.writeFileSync(path.join(repo,'data/glossary-local.js'),"window.localGlossaryGzip='"+fs.readFileSync(out).toString('base64')+"';\n");

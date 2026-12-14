@@ -421,7 +421,12 @@
             buttons.set(value,button);
         }
         update();
-        return {container, choices, selected, enableAll: () => setAll(true)};
+        return {container, choices, selected, enableAll: () => setAll(true), restore(values) {
+            selected.clear();
+            for (const id of values) if (options.has(id)) selected.add(id);
+            update();
+            onChange();
+        }};
     }
 
     function closeFacets(keep) {
@@ -769,6 +774,7 @@
             '<p class="empty">Нет совпадений.</p>';
     };
     mountSources("terms",$("terms").querySelector(".tools"),renderGlossary);
+    window.restoreGlossarySources = values => sectionSources.get("terms").restore(values);
     renderGlossary();
 
     function notePreviewSources(item) {

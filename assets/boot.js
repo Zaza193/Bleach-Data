@@ -1,12 +1,12 @@
 (() => {
     'use strict';
     const parts=Array.from({length:7},(_,i)=>'data/part-0'+(i+1)+'.js');
-    const scripts=['assets/reader.js','assets/supplement.js?v=3'];
+    const scripts=['assets/reader.js','assets/supplement.js?v=4'];
     const bar=document.getElementById('pages-status');
     const status=document.getElementById('pages-loading');
     const retry=document.getElementById('pages-retry');
     const nav=document.querySelector('.nav');
-    let ready=false, pending, selected, fastReady=false;
+    let ready=false, pending, selected;
     function announce(message) {status.textContent=message;bar.hidden=false;}
     function loadScript(path) {
       return new Promise((resolve,reject)=>{
@@ -41,8 +41,9 @@
         const chunks=parts.map((_,i)=>decodePart(window.mangaLexChunks[i]));
         delete window.mangaLexChunks;
         window.mangaLexData=await decompress(new Blob(chunks).stream());
-        window.quickGlossary.stop();
+        const glossarySources=window.quickGlossary.stop();
         for(const script of scripts) await loadScript(script);
+        if(glossarySources) window.restoreGlossarySources(glossarySources);
         // Keep a deliberate navigation choice; hashes still work on the original reader.
         ready=true;
         if(selected) selected.click();
@@ -55,7 +56,6 @@
       e.stopImmediatePropagation();
       if(button.dataset.tab==='terms'){
         selected=button;
-        if(!fastReady&&!pending)full(button);
         return;
       }
       if(location.hash) {
@@ -67,16 +67,22 @@
     const openHash=()=>{if(location.hash.length>1&&!ready){selected=undefined;full();}};
     window.addEventListener('hashchange',openHash);
     retry.addEventListener('click',()=>location.reload());
-    if(location.hash.length>1||location.protocol==='file:')full();
+    if(location.hash.length>1)full();
     else {
       (async()=>{
-        const response=await fetch('data/glossary-index-v1.json.gz');
-        if(!response.ok||!response.body)throw Error('Glossary index HTTP '+response.status);
-        const index=await decompress(response.body);
+        let index;
+        if(location.protocol==='file:'){
+          await loadScript('data/glossary-local.js');
+          index=await decompress(new Blob([decodePart(window.localGlossaryGzip)]).stream());
+          delete window.localGlossaryGzip;
+        }else{
+          const response=await fetch('data/glossary-index-v1.json.gz?v=4');
+          if(!response.ok||!response.body)throw Error('Glossary index HTTP '+response.status);
+          index=await decompress(response.body);
+        }
         if(ready)return;
         if(pending)return;
         window.quickGlossary.init(index);
-        fastReady=true;
         bar.hidden=true;
       })().catch(error=>{
         if(!pending&&!ready){
