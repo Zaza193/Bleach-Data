@@ -3,12 +3,13 @@
     "use strict";
     const data = D.supplement;
     const databooks = new Map([["databook_souls",data.databook],["databook_bootleg",data.bootleg],["databook_masked",data.masked],["databook_unmasked",data.unmasked]]);
-    const novels = new Map([["novel_safwy_1",data.safwy],["novel_safwy_2",data.safwy_2]]);
+    const novels = new Map([["novel_safwy_1",data.safwy],["novel_safwy_2",data.safwy_2],["novel_dtsts",data.dtsts]]);
     const books = new Map([...databooks,...novels]);
     const bookFor = row => books.get(data.types[row[1]][0]);
     const isBookPage = row => row?.[4] === "databook_page" || row?.[4] === "novel_page";
     const isBookEntry = row => row?.[4] === "databook_entry" || row?.[4] === "novel_entry";
     const sources = new Map(data.records.map(row => [row[0], row]));
+    for (const [alias,id] of Object.entries(data.dtsts?.aliases || {})) sources.set(alias,sources.get(id));
     const manuscript = new Map(lines.map(line => [line.id, line]));
     const searchableManga = uniqueMangaPassages(lines);
     const termIndex = new Map(D.terms.map((term, index) => [term.id, index]));
@@ -126,6 +127,7 @@
 
     function sourcePosition(row) {
         if (row[4] === "dot_episode") return "Серия " + row[5][1];
+        if (row[0].startsWith("NV-DTSTS-")) return "PDF · стр. " + [row[5][0],row[5][7]].filter(Boolean).join("–");
         if (row[4].startsWith("novel_")) return "Том " + bookFor(row).volume + " · стр. " +
             [row[5][0],row[5][7]].filter(Boolean).join(" → ");
         if (row[0].startsWith("DB-")) return row[5][1] ? "Печатная стр. " + row[5][1] : "Блок " + String(row[5][0]).padStart(3,"0");
@@ -141,7 +143,7 @@
         const bookNotes = book ? row[5][3].map(message => '<p class="muted">' + e(message) + '</p>').join("") : "";
         const translationNote = book?.translation_notes?.[ref];
         const editorialPage = status === "novel_page" && book?.russian_editorial_blocks?.includes(row[5][0]);
-        const editionText = book?.original_source ? (editorialPage ? "Примечание в русском файле" :
+        const editionText = book === data.dtsts ? (ru ? book.title + " · PDF и " + book.translation_source.filename : "") : book?.original_source ? (editorialPage ? "Примечание в русском файле" :
             ja && ru ? (row[5][8] === "page" ? "Оригинал и перевод сопоставлены по странице" :
                 row[5][8] === "reviewed" ? "Японский фрагмент сверен с переводом" : "Японский текст и русский перевод") :
                 ja ? "Японский текст. Перевод доступен на странице источника." :
@@ -158,7 +160,7 @@
             '</span>' + (episode ? '<span class="chip">' + e(episode) + '</span>' : '') +
             '<p class="muted">' + e(locate(row)) + '</p>' + bookNotes +
             (ja ? '<div class="jp" lang="ja">' + e(ja) + '</div>' : '') +
-            clarification + (ru || !ja || !book?.original_source ? '<div class="ru">' + e(ru ||
+            clarification + (book === data.dtsts && !ru ? '<p class="muted">' + e(row[6]) + '</p>' : ru || !ja || !book?.original_source ? '<div class="ru">' + e(ru ||
                 (book?.original_source || book?.text_language === "ru" ? "В файлах нет текста для этой страницы." : ru ?? states[status])) + '</div>' : "") +
             (ru || ja && editionText ? '<p class="muted">' + e(translationLabel) + '</p>' : '') + '</div>';
     }
@@ -203,7 +205,8 @@
         if (!rawPage && (passages?.length || continuation)) {
             return '<h2>' + e(row[6]) + '</h2><p class="muted">' +
                 e(bookFor(row).title + " · " + sourcePosition(row)) + '</p>' +
-                (continuation ? '<p>' + sourceLink(continuation,"Начало фразы на предыдущей странице") + '</p>' : "") +
+                (continuation && book === data.dtsts ? '<article class="panel">' + quote(sources.get(continuation),true,true) + '</article>' :
+                    continuation ? '<p>' + sourceLink(continuation,"Начало фразы на предыдущей странице") + '</p>' : "") +
                 (passages || []).map(passage => '<article class="panel">' +
                     quote(passage,passage[5][2] !== "Фрагмент страницы",true) + '</article>').join("") +
                 '<p><a class="smallbtn"' + entryAttributes("raw-book-page",ref) + '>Полный текст страницы</a></p>';
@@ -597,6 +600,7 @@
             }).join("") : tiles(hits,input.value.trim(),true);
         };
         const editionLabels = {databook_souls:"SOULs.",databook_bootleg:"BOOTLEG",databook_masked:"MASKED",databook_unmasked:"UNMASKED",novel_safwy_1:"SAFWY · том 1",novel_safwy_2:"SAFWY · том 2"};
+        editionLabels.novel_dtsts = data.dtsts.title;
         const sourceFilters = mountSources(id,input.parentElement,renderCollection,fullPages ? {
             options: new Map(collection.map(row => [sourceCategory(row[1]),editionLabels[data.types[row[1]][0]]])),
             label: "Издания",
@@ -847,7 +851,8 @@
         [data.masked.page_blocks,"MASKED · блоки страниц"],
         [data.unmasked.page_blocks,"UNMASKED · блоки страниц"],
         [data.safwy.page_blocks,"SAFWY I · блоки страниц"],
-        [data.safwy_2.page_blocks,"SAFWY II · блоки страниц"]
+        [data.safwy_2.page_blocks,"SAFWY II · блоки страниц"],
+        [data.dtsts.page_blocks,"The Death Save The Strawberry · страниц PDF"]
     ];
     $("stats").innerHTML = stats.map(([value,label]) =>
         '<div class="stat"><b>' + formatted.format(value) + '</b><span>' + e(label) + '</span></div>').join("");
@@ -1095,6 +1100,8 @@
         ["compare_novels","SAFWY I и другие источники"],
         ["safwy2_research","Сверка японского текста и перевода SAFWY II"],
         ["compare_safwy2","SAFWY II и другие источники"],
+        ["dtsts_research","The Death Save The Strawberry"],
+        ["compare_dtsts","The Death Save The Strawberry и манга"],
         ["anime_dot_classic","Сцены старого аниме и фильма"],
         ["anime_dot_tybw","Сцены TYBW"],
         ["klub_power_research","Ответы Кубо о силе и способностях"],
@@ -1319,7 +1326,8 @@
             if (!$("reference_page").classList.contains("hidden")) tab("sources");
             return;
         }
-        $("reference_overview").innerHTML = source ? sourceOverview(source[0],rawPage) :
+        const linked = data.dtsts?.segment_links?.[route.get("source")];
+        $("reference_overview").innerHTML = source ? (linked && !rawPage ? linked.map(id => sourceOverview(id)).join("") : sourceOverview(source[0],rawPage)) :
             note ? noteOverview(note.id) : powerOverview(power.id) +
             (power.source_references || []).map(ref => '<article class="panel">' + quote(sources.get(ref),true,true) + '</article>').join("");
         document.title = $("reference_overview").querySelector("h2").textContent + " | MangaLex";
