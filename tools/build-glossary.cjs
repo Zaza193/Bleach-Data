@@ -27,6 +27,12 @@ function summary(value) {
   const sentence=full.match(/^.*?[.!?](?=\s+\p{Lu}|$)/u)?.[0]||full;
   return sentence.length>170?sentence.slice(0,167).trimEnd()+'…':sentence;
 }
+const byTerm=new Map(d.terms.map((t,i)=>[t.id,i]));
+for(const a of data.research)if(a.v2||["wdkaly_research","hdr_research","cfyow1_research","cfyow2_research","cfyow3_research"].includes(a.section))for(const id of a.glossary_ids){
+ const set=sourceSets[byTerm.get(id)];
+ if(a.manga.length)set.add('manga');
+ for(const ref of a.anime)set.add(source(rows.get(ref)[1]));
+}
 const terms=d.terms.map((t,i)=>{
   for (const id of data.anime_glossary.term_notes[t.id]||[])
     for (const ref of notes.get(id).anime) sourceSets[i].add(source(rows.get(ref)[1]));

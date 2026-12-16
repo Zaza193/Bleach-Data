@@ -3,7 +3,7 @@
     "use strict";
     const data = D.supplement;
     const databooks = new Map([["databook_souls",data.databook],["databook_bootleg",data.bootleg],["databook_masked",data.masked],["databook_unmasked",data.unmasked]]);
-    const novels = new Map([["novel_safwy_1",data.safwy],["novel_safwy_2",data.safwy_2],["novel_dtsts",data.dtsts]]);
+    const novels = new Map([["novel_safwy_1",data.safwy],["novel_safwy_2",data.safwy_2],["novel_dtsts",data.dtsts],["novel_wdkaly",data.wdkaly],["novel_hdr",data.hdr],["novel_cfyow1",data.cfyow1],["novel_cfyow2",data.cfyow2],["novel_cfyow3",data.cfyow3]]);
     const books = new Map([...databooks,...novels]);
     const bookFor = row => books.get(data.types[row[1]][0]);
     const isBookPage = row => row?.[4] === "databook_page" || row?.[4] === "novel_page";
@@ -126,6 +126,7 @@
     }
 
     function sourcePosition(row) {
+        if(row[0].match(/^NV-(WDKALY|HDR|CFYOW1|CFYOW2|CFYOW3)-/))return "Стр. "+[row[5][0],row[5][7]].filter(Boolean).join("–")+(row[5][5]?" · фрагмент "+row[5][5]:"");
         if (row[4] === "dot_episode") return "Серия " + row[5][1];
         if (row[0].startsWith("NV-DTSTS-")) return "PDF · стр. " + [row[5][0],row[5][7]].filter(Boolean).join("–");
         if (row[4].startsWith("novel_")) return "Том " + bookFor(row).volume + " · стр. " +
@@ -197,7 +198,7 @@
     function sourceOverview(ref, rawPage = false) {
         const row = sources.get(ref);
         const book = bookFor(row);
-        if (isBookPage(row) && book?.original_source && row[5][8] === "page") {
+        if (isBookPage(row) && book!==data.cfyow1 && book?.original_source && row[5][8] === "page") {
             return '<h2>' + e(row[6]) + '</h2><article class="panel">' + quote(row,false) + '</article>';
         }
         const continuation = bookFor(row)?.continuations?.[ref];
@@ -205,7 +206,7 @@
         if (!rawPage && (passages?.length || continuation)) {
             return '<h2>' + e(row[6]) + '</h2><p class="muted">' +
                 e(bookFor(row).title + " · " + sourcePosition(row)) + '</p>' +
-                (continuation && book === data.dtsts ? '<article class="panel">' + quote(sources.get(continuation),true,true) + '</article>' :
+                (continuation && (book === data.dtsts || [data.wdkaly,data.hdr,data.cfyow1,data.cfyow2,data.cfyow3].includes(book)) ? '<article class="panel">' + quote(sources.get(continuation),true,true) + '</article>' :
                     continuation ? '<p>' + sourceLink(continuation,"Начало фразы на предыдущей странице") + '</p>' : "") +
                 (passages || []).map(passage => '<article class="panel">' +
                     quote(passage,passage[5][2] !== "Фрагмент страницы",true) + '</article>').join("") +
@@ -329,6 +330,14 @@
         rows = collectSourceResults(query,categories,indexed,selection === "auto" ? (query ? "all" : "reviewed") : selection);
         $("source_count").textContent = rows.length ? "Записей: " + formatted.format(rows.length) : "Нет совпадений.";
         $("source_results").replaceChildren();
+        document.getElementById("audit_results")?.remove();
+        if(query && selection==="auto"){
+            const block=document.createElement("div");block.id="audit_results";
+            const parsed=searchTerms(query);
+            block.innerHTML=auditGroup(auditItems.filter(a=>noteFromSources(a,categories)&&matchQuality([a.id,a.analysis,a.title,a.v2.speaker,a.v2.origin],parsed)));
+            block.innerHTML+=auditGroup(knotItems.filter(a=>noteFromSources(a,categories)&&matchQuality([a.id,a.analysis,a.title],parsed)),"Разбор новелл");
+            $("source_results").after(block);
+        }
         renderedSources = 0;
         appendSourceResults();
     }
@@ -548,6 +557,7 @@
                 quote(item,item[4] !== "databook_entry" || item[5][2] !== "Фрагмент страницы",true);
             return '<article class="panel">' + content + '</article>';
         }).join("");
+        $("term_contexts").insertAdjacentHTML("beforeend",auditLinks(activeTerm.id,activeTermSources));
     }
 
     function showTermPage() {
@@ -581,7 +591,7 @@
         const editions = id === "novels" ? novels : databooks;
         const sourceRows = data.records.filter(row => row[0].startsWith(prefix) &&
             (!fullPages || editions.has(data.types[row[1]][0])));
-        const collection = fullPages ? sourceRows.filter(isBookPage) : sourceRows;
+        const collection = fullPages ? sourceRows.filter(row=>isBookPage(row)&&(![data.wdkaly,data.hdr,data.cfyow1,data.cfyow2,data.cfyow3].includes(bookFor(row))||row[2]||row[3])) : sourceRows;
         const entriesByKey = fullPages ? new Map(sourceRows.map(row => [key(row[0]),row])) : null;
         const novelPassages = id === "novels" ? sourceRows.filter(row => isBookEntry(row) && row[5][6] !== "partial") : [];
         const seasons = id === "keyword_cards";
@@ -604,7 +614,7 @@
                 "Нет совпадений.";
             results.innerHTML = fullPages ? hits.map(row => {
                 const title = e(row[6]);
-                const topic = row[4] === "novel_entry" && row[5][6] !== "review" ?
+                const topic = (row[4] === "novel_entry" || [data.wdkaly,data.hdr,data.cfyow1,data.cfyow2,data.cfyow3].includes(bookFor(row))) && row[5][6] !== "review" ?
                     (row[3] || row[2]).trim().slice(0,170) : row[6];
                 return '<a class="tile catalog-preview" data-source-ref="' + e(row[0]) +
                     '"' + entryAttributes("source",row[0]) + '><div class="term-ru" title="' + title + '">' +
@@ -715,7 +725,7 @@
             '<div class="ru">' + e(text) + '</div>' + characterReference(ref) + '</article>').join("");
         const heading = character.profiles.some(profile => novels.has(profile.source)) ?
             "Описания из источников" : "Описания из датабуков";
-        return facts + scores + (descriptions ? '<h3>' + e(heading) + '</h3>' + descriptions : "");
+        return facts + scores + (descriptions ? '<h3>' + e(heading) + '</h3>' + descriptions : "") + auditLinks(character.id);
     }
 
     function showCharacterPage() {
@@ -734,6 +744,47 @@
         tab("character_page");
     }
     const notes = new Map([...data.comparisons, ...data.research].map(item => [item.id, item]));
+    const auditItems = data.research.filter(item=>item.v2);
+    const auditIndex = new Map();
+    for(const item of auditItems){
+        const v=item.v2;
+        for(const key of new Set([...item.glossary_ids,...item.manga_technique_ids,...v.profile_ids,...v.old_ids,...item.anime,...item.manga,v.source])){
+            if(!auditIndex.has(key)) auditIndex.set(key,[]);
+            auditIndex.get(key).push(item);
+        }
+    }
+    function auditGroup(items,label="Наблюдения V2"){
+        return items.length ? '<section class="audit-group"><h3>'+e(label)+' · '+formatted.format(items.length)+'</h3><div class="catalog">'+noteTiles(items)+'</div></section>':"";
+    }
+    const knotIndex=new Map();
+    const knotItems=data.research.filter(a=>["wdkaly_research","hdr_research","cfyow1_research","cfyow2_research","cfyow3_research"].includes(a.section));
+    for(const a of knotItems) for(const key of new Set([...a.profiles,...a.glossary_ids,...a.manga_technique_ids,...a.anime,...a.anime.flatMap(ref=>{
+        const row=sources.get(ref);
+        return [row[5][4],row[5][7]?row[5][4].slice(0,-3)+String(row[5][7]).padStart(3,"0"):null];
+    })])){
+        if(!key)continue;
+        if(!knotIndex.has(key))knotIndex.set(key,[]);
+        knotIndex.get(key).push(a);
+    }
+    function auditLinks(id,selected){
+        return auditGroup((knotIndex.get(id)||[]).filter(a=>!selected||noteFromSources(a,selected)),"Разбор новелл")+auditGroup((auditIndex.get(id)||[]).filter(a=>!selected||noteFromSources(a,selected)));
+    }
+    function auditInfo(item){
+        const v=item.v2;
+        if(!v)return item.profiles?'<div class="termrefs">'+item.profiles.map(key=>'<a class="smallbtn"'+entryAttributes("character",key)+'>'+e(characters.get(key).name)+'</a>').join(" ")+'</div>':"";
+        const links=v.profile_ids.map(key=>'<a class="smallbtn"'+entryAttributes("character",key)+'>'+e(characters.get(key).name)+'</a>');
+        for(const key of v.old_ids){
+            const route=byPower.has(key)?"power":notes.has(key)?"note":byTerm.has(key)?"term":byTech.has(key)?"tech":null;
+            if(route)links.push('<a class="smallbtn"'+entryAttributes(route,key)+'>Сходный материал · '+e(key)+'</a>');
+        }
+        return '<article class="panel"><strong>'+e(v.origin)+'</strong><p>'+e(v.sections.join(" · "))+'</p>'+
+        (v.speaker?'<p>'+e(v.speaker)+'</p>':'')+(v.limits?'<p><b>Границы вывода</b> · '+e(v.limits)+'</p>':'')+
+        (v.number_note?'<p><b>Числа в оригинале</b> · '+e(v.number_note)+'</p>':'')+
+        (v.context_refs?.length?'<p><a class="smallbtn" target="_blank" rel="noopener" href="#note='+encodeURIComponent(item.id)+'&amp;full=1">Весь фрагмент источника · '+v.context_refs.length+'</a></p>':'')+
+        '<p class="muted">'+(v.manual?'Выборочная редакторская сверка':'Наблюдение из аудита V2 · автоматическое сопоставление')+'</p>'+
+        v.warnings.map(x=>'<p class="notice">'+e(x)+'</p>').join("")+
+        (v.anchor?'<p lang="ja">'+e(v.anchor)+'</p>':'')+'<div class="termrefs">'+links.join(" ")+'</div></article>';
+    }
     const animeSceneNotes = new Map();
     for (const note of notes.values()) {
         if (!note.anime_import) continue;
@@ -747,6 +798,11 @@
         for (const row of byTermIndex[index]) categories.add(sourceCategory(row[1]));
         for (const id of data.anime_glossary.term_notes[term.id] || []) {
             for (const ref of notes.get(id).anime) categories.add(sourceCategory(sources.get(ref)[1]));
+        }
+        for(const a of knotIndex.get(term.id)||[])for(const ref of a.anime)categories.add(sourceCategory(sources.get(ref)[1]));
+        for(const a of auditIndex.get(term.id)||[]){
+            if(a.manga.length)categories.add("manga");
+            for(const ref of a.anime)categories.add(sourceCategory(sources.get(ref)[1]));
         }
         return categories;
     });
@@ -778,6 +834,8 @@
     renderGlossary();
 
     function notePreviewSources(item) {
+        if(item.v2)return item.v2.origin;
+        if(["wdkaly_research","hdr_research","cfyow1_research","cfyow2_research","cfyow3_research"].includes(item.section))return bookFor(sources.get(item.anime[0])).title+" · с. "+[...new Set(item.anime.map(ref=>{const z=sources.get(ref)[5];return [z[0],z[7]].filter(Boolean).join("–")}))].join(", ");
         return [...new Set([...(item.manga.length ? ["Манга"] : []),...item.anime.map(ref => {
             const row = sources.get(ref);
             return [data.types[row[1]][1], sourcePosition(row)].filter(Boolean).join(" · ");
@@ -810,7 +868,12 @@
                 noteTiles(siblings) + '</div></details>' : "") + '</article>';
     }
     function noteOverview(id) {
-        const item = notes.get(id);
+        let item = notes.get(id);
+        const all=item.v2?.context_refs;
+        if(all?.length && new URLSearchParams(location.hash.slice(1)).has("full")){
+            const combined=[...new Set([...all,...item.manga,...item.anime])].sort();
+            item={...item,v2:{...item.v2,context_refs:[]},manga:combined.filter(k=>manuscript.has(k)),anime:combined.filter(k=>sources.has(k))};
+        }
         const citations = uniqueMangaPassages(item.manga.map(ref => manuscript.get(ref))).map(context);
         const terms = item.glossary_ids.map(termId => '<button type="button" data-term="' + e(termId) + '">' +
             e(byTerm.get(termId).ja + " · " + byTerm.get(termId).ru) + '</button>').join("");
@@ -820,11 +883,11 @@
             '<button type="button" data-con="' + e(ref) + '">' + e(byCon.get(ref).title) + '</button>').join("");
         return '<h2>' + e(item.title) + '</h2><p class="sourceid">' + e(id) + '</p>' +
             (item.kind ? '<span class="chip">' + e(item.kind) + '</span>' : '') + '<p>' + e(item.analysis) + '</p>' +
-            importedSceneInfo(item) +
+            auditInfo(item) + importedSceneInfo(item) +
             (terms ? '<div class="termrefs">' + terms + '</div>' : '') +
             (techniqueLinks || cardLinks ? '<div class="termrefs">' + techniqueLinks + cardLinks + '</div>' : '') +
             (citations.length ? '<h3>Манга</h3>' + citations.join("") : '') +
-            '<h3>Дополнительные источники</h3>' + item.anime.map(ref => quote(sources.get(ref),true,true)).join("");
+            (item.anime.length?'<h3>Источники</h3>':'') + item.anime.map(ref => '<article class="panel">'+quote(sources.get(ref),true,true)+'</article>').join("");
     }
 
     function notePreviews(items, kind) {
@@ -868,7 +931,7 @@
         [data.unmasked.page_blocks,"UNMASKED · блоки страниц"],
         [data.safwy.page_blocks,"SAFWY I · блоки страниц"],
         [data.safwy_2.page_blocks,"SAFWY II · блоки страниц"],
-        [data.dtsts.page_blocks,"The Death Save The Strawberry · страниц PDF"]
+        [data.dtsts.page_blocks,"The Death Save The Strawberry · страниц PDF"],[data.wdkaly.page_blocks,"WE DO knot ALWAYS LOVE YOU · страниц TXT"],[data.hdr.page_blocks,"THE HONEY DISH RHAPSODY · страниц TXT"],[data.cfyow1.page_blocks,"CFYOW I · страниц TXT"],[data.cfyow2.page_blocks,"CFYOW II · страниц TXT"],[data.cfyow3.page_blocks,"CFYOW III · страниц TXT"]
     ];
     $("stats").innerHTML = stats.map(([value,label]) =>
         '<div class="stat"><b>' + formatted.format(value) + '</b><span>' + e(label) + '</span></div>').join("");
@@ -929,7 +992,7 @@
             const showManga = selected.has("manga");
             const result = $(resultId);
             const original = [...result.children].filter(item => item.matches(".tile:not([data-source-note])"));
-            const shown = candidates.filter(item => item.anime.some(ref => selected.has(sourceCategory(sources.get(ref)[1]))) &&
+            const shown = candidates.filter(item => noteFromSources(item,selected) &&
                 available(item) && matches(item));
             result.querySelectorAll("[data-source-note]").forEach(item => item.remove());
             original.forEach(item => item.classList.toggle("hidden",!showManga));
@@ -948,7 +1011,8 @@
         update();
     }
     const noteMatches = (item, query) => {
-        const texts = [item.id,item.title,item.analysis,...item.anime.flatMap(ref => [ref,...sources.get(ref).slice(2,4)])];
+        if(!query)return true;
+        const texts = [item.id,item.title,item.analysis,item.v2?.origin||"",item.v2?.speaker||"",...(item.profiles||[]).map(id=>characters.get(id).name),item.v2?.limits||"",...item.manga.map(ref=>manuscript.get(ref)?.ru||""),...item.anime.flatMap(ref => [ref,...sources.get(ref).slice(2,4)])];
         if (item.power_classification) texts.push(...item.power_classification.subjects,...item.power_classification.characters);
         return !query || matchQuality(texts,searchTerms(query));
     };
@@ -965,7 +1029,7 @@
         const definitions = techniqueDefinitions[id] || [];
         const references = technique.source_references || [];
         const refs = new Set([...evidence.mentions,...evidence.scenes.flatMap(scene => scene.refs),
-            ...evidence.notes.flatMap(note => notes.get(note).anime),...definitions,...references]);
+            ...evidence.notes.flatMap(note => notes.get(note).anime),...definitions,...references,...(auditIndex.get(id)||[]).flatMap(a=>a.anime)]);
         const categories = new Map();
         for (const ref of refs) {
             const row = sources.get(ref);
@@ -1005,6 +1069,16 @@
             '<section class="tech-scope"><h3>' + e(scope) + '</h3><div class="catalog">' +
             (schriftenOnly ? cards.sort((a,b) => (a.schrift ?? "z").localeCompare(b.schrift ?? "z")) : cards)
                 .map(card => card.html).join("") + '</div></section>').join("") || '<p class="empty">Нет совпадений.</p>';
+        const scopeItems=auditItems.filter(a=>a.v2.sections.includes("Техники")&&a.v2.status!=="ocr_gap"&&noteFromSources(a,selected)&&
+            allowsFacet("techvol",noteVolumes(a))&&
+            (["techkind","techrace","techscope","techfamily"].every(key=>allowsFacet(key,[]))||
+            a.manga_technique_ids.some(id=>{const t=byTech.get(id),c=t.classification;
+                return !t.catalog_hidden&&allowsFacet("techkind",[t.ja||t.named?"named":"unnamed"])&&allowsFacet("techrace",c.races)&&allowsFacet("techscope",[c.scope])&&allowsFacet("techfamily",c.families)}))
+            && noteMatches(a,query));
+        if(scopeItems.length){
+            $("techresults").querySelector(".empty")?.remove();
+            $("techresults").insertAdjacentHTML("beforeend",auditGroup(scopeItems,"Применения и условия · V2"));
+        }
         $("techcount").textContent = "Найдено карточек: " + formatted.format(count);
     };
     mountSources("techniques",$("techniques").querySelector(".tools"),renderTechniqueCatalog);
@@ -1098,6 +1172,9 @@
                 !related.some(note => noteMatches(note,query))) continue;
             cards.push(conCard(card,[...labels]));
         }
+        if(allowsFacet("convol",[])&&allowsFacet("concat",[])){
+            for(const a of auditItems)if(a.v2.conflict&&noteFromSources(a,selected)&&noteMatches(a,query))cards.push(noteTiles([a]));
+        }
         $("conresults").innerHTML = cards.join("") || '<p class="empty">Нет совпадений.</p>';
         $("concount").textContent = "Найдено карточек: " + formatted.format(cards.length);
     };
@@ -1116,16 +1193,23 @@
         ["compare_novels","SAFWY I и другие источники"],
         ["safwy2_research","Сверка японского текста и перевода SAFWY II"],
         ["compare_safwy2","SAFWY II и другие источники"],
-        ["dtsts_research","The Death Save The Strawberry"],
+        ["dtsts_research","The Death Save The Strawberry"],["wdkaly_research",data.wdkaly.title],["hdr_research",data.hdr.title],["cfyow1_research",data.cfyow1.title],["cfyow2_research",data.cfyow2.title],["cfyow3_research",data.cfyow3.title],
         ["compare_dtsts","The Death Save The Strawberry и манга"],
         ["anime_dot_classic","Сцены старого аниме и фильма"],
         ["anime_dot_tybw","Сцены TYBW"],
         ["klub_power_research","Ответы Кубо о силе и способностях"],
         ["research","Сверка источников"],["subtitle_audit","Аудит субтитров"],
     ]);
+    for(const category of new Set(auditItems.flatMap(a=>a.v2.sections)))researchCategories.set("v2_"+category,"V2 · "+category);
+    const auditSearch=document.createElement("input");
+    auditSearch.type="search"; auditSearch.placeholder="Поиск по наблюдениям, участникам и источникам";
+    auditSearch.id="audit_search";auditSearch.style.width="100%";
+    $("research_filters").before(auditSearch); auditSearch.oninput=()=>renderResearch();
     function renderResearch() {
         const selected = sectionSources.get("source_research").selected;
         const shown = [...notes.values()].filter(item => {
+            if(!noteMatches(item,auditSearch.value.trim()))return false;
+            if(item.v2)return item.v2.sections.some(label=>researchCategoryFilter.selected.has("v2_"+label))&&noteFromSources(item,selected);
             const category = researchCategories.has(item.section) ? item.section : "research";
             return researchCategoryFilter.selected.has(category) && noteFromSources(item,selected);
         });
@@ -1243,6 +1327,7 @@
         additionalMultipliers.innerHTML = additional.map(([ref,review]) => '<article class="panel">' +
             '<p class="notice">' + e(review || data.multiplier_contexts[ref][1]) + '</p>' +
             quote(sources.get(ref),true,true) + '</article>').join("");
+        additionalMultipliers.insertAdjacentHTML("beforeend",auditGroup(auditItems.filter(a=>a.v2.multiplier&&noteFromSources(a,selected)),"Контексты 倍 · V2"));
     }
     const multiplierFilters = mountSources("multipliers",mangaMultipliers,renderMultipliers);
     mangaMultipliers.before(multiplierFilters.container,multiplierCount,additionalMultipliers);
@@ -1284,6 +1369,7 @@
             (mentions.length ? '<details><summary>Совпадения по названию · ' + formatted.format(mentions.length) +
                 ' · с переводом ' + formatted.format(translated) + '</summary><p class="muted">Употребления названия в субтитрах.</p>' +
                 mentions.map(ref => quote(sources.get(ref),true,true)).join("") + '</details>' : '');
+        techniqueContexts.insertAdjacentHTML("beforeend",auditLinks(activeTechnique.id,selected));
     };
     const techniqueFilters = mountSources("tech_page",$("tech_overview"),renderTechniqueContexts);
     techniqueFilters.container.after(techniqueContexts);
@@ -1346,6 +1432,7 @@
         $("reference_overview").innerHTML = source ? (linked && !rawPage ? linked.map(id => sourceOverview(id)).join("") : sourceOverview(source[0],rawPage)) :
             note ? noteOverview(note.id) : powerOverview(power.id) +
             (power.source_references || []).map(ref => '<article class="panel">' + quote(sources.get(ref),true,true) + '</article>').join("");
+        $("reference_overview").insertAdjacentHTML("beforeend",auditLinks(source?.[0]||note?.id||power?.id));
         document.title = $("reference_overview").querySelector("h2").textContent + " | MangaLex";
         if (detail.open) detail.close();
         tab("reference_page");
