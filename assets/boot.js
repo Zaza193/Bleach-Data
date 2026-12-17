@@ -1,5 +1,21 @@
 (() => {
     'use strict';
+const version="b571f4d43b0044",bundles={"en": ["data/evidence-en-0.js", "data/evidence-en-1.js", "data/evidence-en-2.js", "data/evidence-en-3.js"], "ja": ["data/evidence-ja-0.js", "data/evidence-ja-1.js", "data/evidence-ja-2.js", "data/evidence-ja-3.js"]};
+
+    async function prepareCache(){
+      if(!navigator.serviceWorker||location.protocol==="file:")return;
+      try{
+        const reg=await navigator.serviceWorker.register("./ml-cache.js",{updateViaCache:"none"});
+        await Promise.race([navigator.serviceWorker.ready,new Promise(resolve=>setTimeout(resolve,3000))]);
+        const worker=reg.active;
+        if(!worker)return;
+        await new Promise(resolve=>{
+          const channel=new MessageChannel();channel.port1.onmessage=resolve;
+          setTimeout(resolve,5000);
+          worker.postMessage({version,page:location.pathname.split('/').pop()},[channel.port2]);
+        });
+      }catch(e){console.warn(e)}
+    }
     const parts=Array.from({length:8},(_,i)=>'data/part-0'+(i+1)+'.js?v=14');
     const scripts=['assets/reader.js','assets/supplement.js?v=16'];
     const bar=document.getElementById('pages-status');
@@ -10,6 +26,7 @@
     function announce(message) {status.textContent=message;bar.hidden=false;}
     function loadScript(path) {
       return new Promise((resolve,reject)=>{
+        path=path.split("?")[0]+"?v="+version;
         const script=document.createElement('script');
         script.src=path;script.onload=resolve;script.onerror=()=>reject(Error('Could not load '+path));
         document.head.append(script);
@@ -33,11 +50,15 @@
     function full(target) {
       if(target) selected=target;
       if(pending||ready)return;
-      announce('Загружается полная база для выбранного раздела…');
+      announce(({ru:"Загружаем все разделы базы…",en:"Loading all sections…",ja:"全セクションを読み込んでいます…"})[window.mlLang]);
       retry.hidden=true;
       pending=(async()=>{
         window.mangaLexChunks=[];
-        await Promise.all(parts.map(loadScript));
+        await prepareCache();
+        const language=window.mlLang;
+        window.mlPacked=[];
+        const extras=language==="ru"?[]:["data/local-"+language+".js",...bundles[language]];
+        await Promise.all([...parts,...extras].map(loadScript));
         const chunks=parts.map((_,i)=>decodePart(window.mangaLexChunks[i]));
         delete window.mangaLexChunks;
         window.mangaLexData=await decompress(new Blob(chunks).stream());
@@ -68,31 +89,5 @@
     const openHash=()=>{if(location.hash.length>1&&!ready){selected=undefined;full();}};
     window.addEventListener('hashchange',openHash);
     retry.addEventListener('click',()=>location.reload());
-    if(location.hash.length>1||new URLSearchParams(location.search).has('record'))full();
-    else {
-      (async()=>{
-        let index;
-        if(window.mlLang!=='ru'){
-          await loadScript('data/glossary-'+window.mlLang+'.js?v=16');
-          index=await decompress(new Blob([decodePart(window.mlLanguageIndex)]).stream());delete window.mlLanguageIndex;
-        }else if(location.protocol==='file:'){
-          await loadScript('data/glossary-local.js?v=14');
-          index=await decompress(new Blob([decodePart(window.localGlossaryGzip)]).stream());
-          delete window.localGlossaryGzip;
-        }else{
-          const response=await fetch('data/glossary-index-v1.json.gz?v=14');
-          if(!response.ok||!response.body)throw Error('Glossary index HTTP '+response.status);
-          index=await decompress(response.body);
-        }
-        if(ready)return;
-        if(pending)return;
-        window.quickGlossary.init(index);
-        bar.hidden=true;
-      })().catch(error=>{
-        if(!pending&&!ready){
-          console.warn('Quick index unavailable; using complete dataset',error);
-          full();
-        }
-      });
-    }
+    full();
 })();

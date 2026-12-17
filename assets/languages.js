@@ -57,12 +57,8 @@ document.addEventListener('DOMContentLoaded',setup);
 window.mlLang=lang;
 window.mlLocalize=async d=>{
  if(ru)return;
- let catalog;
- if(location.protocol==='file:'){
- await new Promise((ok,fail)=>{const a=document.createElement('script');a.src='data/local-'+lang+'.js';a.onload=ok;a.onerror=fail;document.head.append(a)});
- const bytes=Uint8Array.from(atob(window.localCatalog),c=>c.charCodeAt(0));delete window.localCatalog;
- catalog=await new Response(new Blob([bytes]).stream().pipeThrough(new DecompressionStream('gzip'))).json()
- }else{const response=await fetch('data/catalog-'+lang+'.json');if(!response.ok)throw Error('catalog');catalog=await response.json()}
+ const bytes=Uint8Array.fromBase64?Uint8Array.fromBase64(window.localCatalog):Uint8Array.from(atob(window.localCatalog),c=>c.charCodeAt(0));delete window.localCatalog;
+ const catalog=await new Response(new Blob([bytes]).stream().pipeThrough(new DecompressionStream('gzip'))).json();
  const map=new Map(catalog.items.map(x=>[x.id,x])),s=d.supplement;
  const get=(k,x)=>map.get(k+':'+x.id);
  const names=new Map();
@@ -89,6 +85,6 @@ window.mlLocalize=async d=>{
  for(const x of s.multiplier_records){const v=map.get('source_multiplier:'+x[0]);if(v){x[1]=v.description;if(s.multiplier_contexts[x[0]])s.multiplier_contexts[x[0]][1]=v.description}}
  const seen=new Set;for(const x of d.issues){const k='ocr:'+x.block_id,v=map.get(seen.has(k)?k+'~2':k);seen.add(k);if(v)x.issue=v.description}
  const record=url.searchParams.get('record'),v=map.get(record);
- if(v){const sheet=document.createElement('article');sheet.className='panel';for(const [tag,t]of [['h2',v.title],['p',v.description]]){const el=document.createElement(tag);el.textContent=t;sheet.append(el)}document.querySelector('main').prepend(sheet);if(location.protocol==='file:')return; const obj=await(await fetch(v.details)).json();for(const e of obj[record].evidence){const a=document.createElement('p');a.textContent=e.source+' · '+e.id+' — '+e.ja;sheet.append(a)}}
+ if(v){const sheet=document.createElement('article');sheet.className='panel';for(const [tag,t]of [['h2',v.title],['p',v.description]]){const el=document.createElement(tag);el.textContent=t;sheet.append(el)}document.querySelector('main').prepend(sheet);const b=window.mlPacked[Number(v.details.match(/-(\d+)\.json$/)[1])];const obj=await new Response(new Blob([Uint8Array.from(atob(b),c=>c.charCodeAt(0))]).stream().pipeThrough(new DecompressionStream('gzip'))).json();for(const e of obj[record].evidence){const a=document.createElement('p');a.textContent=e.source+' · '+e.id+' — '+e.ja;sheet.append(a)}}
 };
 })();
