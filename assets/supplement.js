@@ -2,6 +2,13 @@
 (() => {
     "use strict";
     const data = D.supplement;
+    const cienNoteId="V2-NV-SAFWY2-279--001";
+    for (const note of data.research.filter(x=>x.id===cienNoteId || x.id==="SAFWY2-AUD-roka-comparison")) {
+        const first=note.id===cienNoteId;
+        if(first && (!window.mlLang||window.mlLang==="ru")) note.title="Сиен о возможной технике Роки";
+        const focus=["NV-SAFWY2-279-P04","NV-SAFWY2-279-P06","NV-SAFWY2-279-P08"];
+        note.anime=[...new Set([...focus,...note.anime.filter(ref=>!/^NV-SAFWY2-279-P0[1-357]$/.test(ref))])];
+    }
     const databooks = new Map([["databook_souls",data.databook],["databook_bootleg",data.bootleg],["databook_masked",data.masked],["databook_unmasked",data.unmasked]]);
     const novels = new Map([["novel_safwy_1",data.safwy],["novel_safwy_2",data.safwy_2],["novel_dtsts",data.dtsts],["novel_wdkaly",data.wdkaly],["novel_hdr",data.hdr],["novel_cfyow1",data.cfyow1],["novel_cfyow2",data.cfyow2],["novel_cfyow3",data.cfyow3],["novel_letters",data.letters]]);
     const books = new Map([...databooks,...novels]);
@@ -10,6 +17,35 @@
     const isBookEntry = row => row?.[4] === "databook_entry" || row?.[4] === "novel_entry";
     const sources = new Map(data.records.map(row => [row[0], row]));
     for (const [alias,id] of Object.entries(data.dtsts?.aliases || {})) sources.set(alias,sources.get(id));
+    const terminologySourcesRev17 = D.revision17 || {links:[],categories:[]};
+    const techniqueExtraById = new Map();
+    const techniqueExtrasBySource = new Map();
+    const newTechniqueById = new Map(D.techniques.map(t => [t.id,t]));
+    for (const link of terminologySourcesRev17.links) {
+        const technique = newTechniqueById.get(link.technique_id);
+        if (!technique || !sources.has(link.source_ref)) continue;
+        for (const [map,mapKey] of [[techniqueExtraById,technique.id],[techniqueExtrasBySource,link.source_ref]]) {
+            if (!map.has(mapKey)) map.set(mapKey,[]);
+            map.get(mapKey).push(link);
+        }
+    }
+    const rev17TechniqueAliases = t => t ? [t.ja,t.ru,t.reading,t.reading_ru,t.fandom_ru] : [];
+    const linkedSearchFields = row => (techniqueExtrasBySource.get(row[0]) || []).flatMap(link=>rev17TechniqueAliases(newTechniqueById.get(link.technique_id)));
+    const extraSourcesForTechnique = id => techniqueExtraById.get(id) || [];
+    const sharedTechniqueTermLinks = new Map();
+    const canonIdentity=s=>String(s||"").normalize("NFKC").replace(/[^\p{Script=Han}\p{Script=Hiragana}\p{Script=Katakana}]/gu,"");
+    const knownTerms = new Map(D.terms.map(t=>[t.id,t]));
+    for (const [id,links] of techniqueExtraById) {
+        const tech=newTechniqueById.get(id), written=canonIdentity(tech.ja), reading=canonIdentity(tech.reading);
+        if (!written && !reading) continue;
+        for (const termId of tech.term_ids||[]) {
+            const term=knownTerms.get(termId);
+            if(!term|| !((written&&written===canonIdentity(term.ja))||(reading&&reading===canonIdentity(term.reading))))continue;
+            if(!sharedTechniqueTermLinks.has(termId))sharedTechniqueTermLinks.set(termId,[]);
+            sharedTechniqueTermLinks.get(termId).push(...links);
+        }
+    }
+
     const manuscript = new Map(lines.map(line => [line.id, line]));
     const searchableManga = uniqueMangaPassages(lines);
     const termIndex = new Map(D.terms.map((term, index) => [term.id, index]));
@@ -24,9 +60,9 @@
     const sourceCategory = index => data.types[index][0].startsWith("klub_outside_") ? kuboCategory : String(index);
     const sourceOptions = new Map([["manga","Манга"]]);
     for (const [index,[id,label]] of data.types.entries()) {
+        if (id === "anime_broadcast_excluded") continue;
         const category = sourceCategory(index);
-        sourceOptions.set(category, category === kuboCategory ? kuboLabel :
-            id === "anime_broadcast_excluded" ? "Непроверенные фрагменты телеэфира" : label);
+        sourceOptions.set(category, category === kuboCategory ? kuboLabel : label);
     }
     const formatted = new Intl.NumberFormat("ru");
     const key = value => String(value ?? "").normalize("NFKC").replace(/\s+/g,"").toLowerCase();
@@ -36,7 +72,7 @@
         provided_unaudited: "Перевод из сборника · ожидает сверки",
         awaiting_translation: "Русский перевод ожидается",
         dot_subtitle_translation: "Перевод Дота · японский текст и таймкоды сопоставлены",
-        audit_excerpt: "Перевод фрагмента для аудита",
+        audit_excerpt: "Перевод фрагмента",
         exact_text_translation: "Перевод совпадающей японской реплики",
         subtitle_formula: "Перевод названия или команды",
         databook_page: "Текст и перевод из файла датабука",
@@ -60,7 +96,7 @@
     function searchTerms(query) {
         const search = key(query);
         const rank = rankTerms.get(search) || [...rankTerms.values()].find(term => key(term.ru) === search);
-        return {search, rank: rank?.ja};
+        return {search, rank: rank?.ja, equivalent:window.mlLookup?.get(search)};
     }
 
     function matchQuality(fields, parsed) {
@@ -74,7 +110,7 @@
             const related = found.filter(value => value.includes(parsed.rank));
             if (related.length) return {score: 2, related};
         }
-        return values.some(value => value.includes(parsed.search)) ? {score: 1} : null;
+        return values.some(value => value.includes(parsed.search) || (parsed.equivalent && value.includes(parsed.equivalent))) ? {score: 1} : null;
     }
 
     function relatedLabels(match) {
@@ -129,6 +165,8 @@
         if(row[0].match(/^NV-(WDKALY|HDR|CFYOW1|CFYOW2|CFYOW3|LF)-/))return "Стр. "+[row[5][0],row[5][7]].filter(Boolean).join("–")+(row[5][5]?" · фрагмент "+row[5][5]:"");
         if (row[4] === "dot_episode") return "Серия " + row[5][1];
         if (row[0].startsWith("NV-DTSTS-")) return "PDF · стр. " + [row[5][0],row[5][7]].filter(Boolean).join("–");
+        if (/^NV-SAFWY[12]-/u.test(row[0])) return "Том " + bookFor(row).volume + " · блок " +
+            [row[5][0],row[5][7]].filter(Boolean).join("–") + (row[5][5] ? " · фрагмент " + row[5][5] : "");
         if (row[4].startsWith("novel_")) return "Том " + bookFor(row).volume + " · стр. " +
             [row[5][0],row[5][7]].filter(Boolean).join(" → ");
         if (row[0].startsWith("DB-")) return row[5][1] ? "Печатная стр. " + row[5][1] : "Блок " + String(row[5][0]).padStart(3,"0");
@@ -173,7 +211,7 @@
             const position = sourcePosition(row);
             if (compact) return '<a class="tile catalog-preview" data-source-ref="' + e(ref) + '"' +
                 entryAttributes("source",ref) + '><div class="term-ru">' + e(title || ref) +
-                '</div><div class="preview-description">' + e(previewDescription(ru || ja)) +
+                '</div><div class="preview-description">' + e(previewDescription(window.mlLang==='ru'?ru||ja:ja||ru)) +
                 '</div><div class="preview-source">' + e([data.types[type][1],position].filter(Boolean).join(" · ")) + '</div></a>';
             return '<a class="tile power-tile" data-source-ref="' + e(ref) + '"' + entryAttributes("source",ref) + '>' +
                 '<div class="power-sub">' + e(ref) + '</div>' +
@@ -195,9 +233,62 @@
         bookPassages.get(parent).push(row);
     }
 
+    function orderedPassageContext(row) {
+        const [ref,type,ja,ru,,loc,title]=row;
+        if(!isBookEntry(row) || !loc[4]) return null;
+        const parent=loc[4];
+        const page=sources.get(parent);
+        const members=[...(bookPassages.get(parent)||[])].sort((a,b)=>(a[5][5]??0)-(b[5][5]??0));
+        const here=members.indexOf(row);
+        if(here<0 || !page) return null;
+        const wrap=(q,label)=>'<article class="panel">'+(label?'<p class="muted">'+e(label)+'</p>':'')+quote(q,false)+'</article>';
+        const nearestBefore=members.slice(Math.max(0,here-2),here);
+        const nearestAfter=members.slice(here+1,here+3);
+        const adjacentID=change=>{
+            const found=parent.match(/^(.*-)(\d+)$/u);
+            if(!found || Number(found[2])+change < 1)return null;
+            const candidate=found[1]+String(Number(found[2])+change).padStart(found[2].length,"0");
+            const adj=sources.get(candidate);
+            return isBookPage(adj)&&adj[1]===type ? candidate : null;
+        };
+        const beforeID=adjacentID(-1),afterID=adjacentID(1);
+        const previous=beforeID?(bookPassages.get(beforeID)||[]).at(-1):null;
+        const afterFirst=afterID?(bookPassages.get(afterID)||[])[0]:null;
+        const labelledPrevious=previous && here===0 && (previous[2]||previous[3]) ?
+            wrap(previous,"Последний фрагмент предыдущего блока"):"";
+        const labelledNext=afterFirst && here===members.length-1 && (afterFirst[2]||afterFirst[3]) ?
+            wrap(afterFirst,"Первый фрагмент следующего блока"):"";
+        const nearbyLinks=[beforeID&&sourceLink(beforeID,"← Предыдущий блок"),
+            '<a class="smallbtn"'+entryAttributes("raw-book-page",parent)+'>Весь текущий блок</a>',
+            afterID&&sourceLink(afterID,"Следующий блок →")].filter(Boolean).join(" ");
+        return '<h2>'+e(title||ref)+'</h2><p class="muted">'+e(bookFor(row).title+" · "+sourcePosition(row))+'</p>'+
+            labelledPrevious+nearestBefore.map(q=>wrap(q,"Перед цитатой")).join("")+wrap(row,"Выбранная цитата")+
+            nearestAfter.map(q=>wrap(q,"После цитаты")).join("")+labelledNext+
+            '<div class="termrefs">'+nearbyLinks+'</div>';
+    }
+
     function sourceOverview(ref, rawPage = false) {
         const row = sources.get(ref);
         const book = bookFor(row);
+        if (!rawPage && /^NV-SAFWY2-279-P(?:04|06|08)$/.test(ref)) {
+            const paragraphs=Array.from({length:11},(_,i)=>sources.get("NV-SAFWY2-279-P"+String(i+1).padStart(2,"0"))).filter(Boolean);
+            return '<h2>SAFWY II · Разговор Сиена и Роки</h2>'+paragraphs.map(p=>'<article class="panel">'+
+                (p[0]===ref?'<span class="chip">Выбранная цитата</span>':'')+quote(p,false)+'</article>').join("");
+        }
+        if (!rawPage && ["NV-SAFWY2-282","NV-SAFWY2-282-P01","NV-SAFWY2-281-P22"].includes(ref)) {
+            const a=sources.get("NV-SAFWY2-281-P22"), b=sources.get("NV-SAFWY2-282-P01"), full=sources.get("NV-SAFWY2-282");
+            const jpTail=(b[2]||full[2]?.split(/\r?\n/u)[0]||"").trim();
+            const ru=(a[3]||"").replace(/…\s*$/u,"")+(b[3]||"").replace(/^\s*…/u," ");
+            return '<h2>SAFWY II · Начало реплики в предыдущем блоке</h2><article class="panel"><div class="jp" lang="ja">'+
+                e((a[2]||"").trim()+jpTail)+'</div><div class="ru">'+e(ru)+'</div><p>'+
+                sourceLink("NV-SAFWY2-281","Блок 281 · начало эпизода")+
+                ' · <a'+entryAttributes("raw-book-page","NV-SAFWY2-282")+'>Блок 282 · исходный текст</a></p></article>'+
+                (ref==="NV-SAFWY2-282"?'<details><summary>Читать оставшуюся часть блока</summary>'+quote(row,false)+'</details>':'');
+        }
+        if (!rawPage) {
+            const windowHtml=orderedPassageContext(row);
+            if(windowHtml)return windowHtml;
+        }
         if (isBookPage(row) && book!==data.cfyow1 && book?.original_source && row[5][8] === "page") {
             return '<h2>' + e(row[6]) + '</h2><article class="panel">' + quote(row,false) + '</article>';
         }
@@ -216,17 +307,22 @@
         const evidence = pair ? (ref.endsWith("#question") ? [row,pair] : [pair,row]) : [row];
         const indices = [...new Set(evidence.flatMap(value => value[8]))];
         const index = ref.startsWith("AN-") ? data.records.indexOf(row) : -1;
-        const neighbors = index < 0 ? [] : data.records.slice(Math.max(0,index-2),index+3)
-            .filter(other => other !== row && other[0].startsWith("AN-") && other[5][0] === row[5][0]);
+        const fromSameTrack=other=>other[0].startsWith("AN-") && other[5][0]===row[5][0];
+        const before=index<0?[]:data.records.slice(Math.max(0,index-3),index).filter(fromSameTrack);
+        const after=index<0?[]:data.records.slice(index+1,index+4).filter(fromSameTrack);
+        const neighbors=before.length||after.length;
+        const showNeighbors=items=>items.map(item=>quote(item,false,true)).join("");
+        const contextInOrder=neighbors?'<section aria-label="Контекст дорожки">'+
+            (before.length?'<h3>Перед цитатой</h3>'+showNeighbors(before):"")+
+            '<h3>Выбранная реплика</h3>'+quote(row,false)+
+            (after.length?'<h3>После цитаты</h3>'+showNeighbors(after):"")+'</section>':null;
         const parentLink = isBookEntry(row) && row[5][4] ?
             '<p>' + sourceLink(row[5][4],row[4] === "novel_entry" ? "Открыть страницу новеллы" : "Открыть страницу датабука") +
             (row[5][7] ? ' ' + sourceLink(ref.replace(/-\d{3}-.+$/, "-" + String(row[5][7]).padStart(3,"0")),
                 "Открыть страницу " + row[5][7]) : "") + '</p>' : "";
         return '<h2>' + e(row[6] || (pair ? ref.split("#")[0] : ref)) + '</h2>' +
-            evidence.map(item => quote(item,false)).join("") +
+            (contextInOrder || evidence.map(item => quote(item,false)).join("")) +
             parentLink +
-            (neighbors.length ? '<details><summary>Соседние записи той же дорожки</summary>' +
-                neighbors.map(item => quote(item,false)).join("") + '</details>' : "") +
             (indices.length ? '<h3>Термины словаря</h3><div class="termrefs">' +
             indices.map(index => {
                 const term = D.terms[index];
@@ -256,7 +352,7 @@
         const eligible = pool.filter(row => categories.has(sourceCategory(row[1])));
         if (indexed || !parsed.search) return uniqueSources(eligible);
         const matches = eligible.flatMap(row => {
-            const quality = matchQuality([row[0],row[2],row[3],row[6]], parsed);
+            const quality = matchQuality([row[0],row[2],row[3],row[6],...linkedSearchFields(row)], parsed);
             return quality ? [{row,score:quality.score}] : [];
         });
         matches.sort((a,b) => a.score - b.score);
@@ -279,7 +375,12 @@
     }
 
     function sourceResultTile(result,query) {
-        if (result.kind === "source") return tiles([result.row],query);
+        if (result.kind === "source") {
+            const row = result.row;
+            const tile=tiles([row],query);
+            if (!query || !linkedSearchFields(row).length || matchQuality([row[0],row[2],row[3],row[6]],searchTerms(query))) return tile;
+            return tiles([row],"").replace('</a>','<span class="chip">Связанный источник</span></a>');
+        }
         const line = result.row;
         const passage = mangaPassageFor(line);
         return '<a class="tile power-tile" href="#' + e(line.id) + '" data-page="' + pkey(line.volume,line.page) +
@@ -485,7 +586,7 @@
     }
 
     function termExplanation(term) {
-        const edit = data.glossary_editorial[term.id];
+        const edit = window.mlLang==="ru" && data.glossary_editorial[term.id];
         const paragraphs = edit?.paragraphs || term.description;
         const content = paragraphs.filter(Boolean).flatMap(paragraph => paragraph.split(/\r?\n\s*\r?\n/)).map(paragraph => {
             const location = paragraph.match(/^(Тома?\s+\d+[^:]*|Дополнительная глава \(75\)):\s*(.+)$/s);
@@ -543,10 +644,12 @@
             ...manga.map(item => ({kind:"manga",item})),
             ...origins.map(item => ({kind:"source",item})),
         ];
+        const inheritedLinks=(sharedTechniqueTermLinks.get(activeTerm.id)||[]).filter(link=>activeTermSources.has(sourceCategory(sources.get(link.source_ref)[1])));
+        const inheritedUnique=new Map(inheritedLinks.map(link=>[link.source_ref,link]));
         const sceneNotes = (data.anime_glossary.term_notes[activeTerm.id] || [])
             .map(id => notes.get(id)).filter(note => noteFromSources(note,activeTermSources));
-        $("term_context_count").textContent = combined.length ?
-            "Контекстов: " + formatted.format(combined.length) :
+        $("term_context_count").textContent = combined.length || inheritedUnique.size ?
+            "Контекстов: " + formatted.format(combined.length+inheritedUnique.size) :
             sceneNotes.length ? "" : activeTermSources.size ? "Контекстов нет." : "Все источники выключены.";
         $("term_contexts").innerHTML = (sceneNotes.length ? '<h3>Разобранные сцены аниме</h3><div class="catalog">' +
             noteTiles(sceneNotes) + '</div>' : "") + combined.map(result => {
@@ -557,6 +660,7 @@
                 quote(item,item[4] !== "databook_entry" || item[5][2] !== "Фрагмент страницы",true);
             return '<article class="panel">' + content + '</article>';
         }).join("");
+        if(inheritedUnique.size)$("term_contexts").insertAdjacentHTML("beforeend",'<h3>Выдержки о связанной технике</h3>'+[...inheritedUnique.values()].map(extraTechniqueQuote).join(""));
         $("term_contexts").insertAdjacentHTML("beforeend",auditLinks(activeTerm.id,activeTermSources));
     }
 
@@ -615,7 +719,7 @@
             results.innerHTML = fullPages ? hits.map(row => {
                 const title = e(row[6]);
                 const topic = (row[4] === "novel_entry" || [data.wdkaly,data.hdr,data.cfyow1,data.cfyow2,data.cfyow3,data.letters].includes(bookFor(row))) && row[5][6] !== "review" ?
-                    (row[3] || row[2]).trim().slice(0,170) : row[6];
+                    (window.mlLang==='ru'?row[3]||row[2]:row[2]||row[3]).trim().slice(0,170) : row[6];
                 return '<a class="tile catalog-preview" data-source-ref="' + e(row[0]) +
                     '"' + entryAttributes("source",row[0]) + '><div class="term-ru" title="' + title + '">' +
                     e(topic) + '</div><div class="preview-source">' +
@@ -652,7 +756,32 @@
         zanpakuto:"Занпакто",bankai:"Банкай",hobby:"Хобби",special_skill:"Особый навык",rank:"Ранг",
     };
     const characterLink = character => "#character=" + encodeURIComponent(character.id);
-    const factions = new Map(Object.entries(D.character_factions));
+    const factions = new Map(Object.entries({...D.character_factions,vandenreich:"Ванденрейх"}));
+    const vandenreichMembership = {
+        uryu:["KW-4.01","Вступил под командование Юхабаха и получил шрифт A; его намерение, по справочной карточке, состояло в том, чтобы свергнуть Юхабаха.",true],
+        yhwach:["KW-2.03","Император Ванденрейха.",false,"Юхабах","ユーハバッハ"],
+        haschwalth:["NV-CFYOW1-229-P01","Штернриттер «B»; в новелле назван фактически вторым человеком Ванденрейха.",false,"Юграм Хашвальт","ユーグラム・ハッシュヴァルト"],
+        bazz_b:["KW-3.23","Штернриттер «H». После Аусвелена в Обществе Душ восстал против Юхабаха.",true,"Баззард Блэк","バザード・ブラック",["Базз-Би","Базз"]],
+        bambietta:["NV-CFYOW1-011-P03","В составе Штернриттер сражалась с Комамурой.",false,"Бамбиетта Бастербайн","バンビエッタ・バスターバイン"],
+        liltotto:["NV-CFYOW1-230-P06","В новелле названа бывшей участницей Штернриттер.",true,"Лильтотто Ламперд","リルトット・ランパード",["Лилтотто","Лилтото"]],
+        gremmy:["NV-WDKALY-177-P06","Назван участником Штернриттер со шрифтом «V».",false,"Гремми Тумо","グレミィ・トゥミュー"],
+        askin:["KW-3.14","Шрифт «D» обозначает способность «Смертельная доза».",false,"Аскин Накк Ле Ваар","アスキン・ナックルヴァール"],
+        pernida:["KW-3.16","Шрифт «C» обозначает собственную способность Перниды, а не дар Юхабаха.",false,"Пернида Парнкджас","ペルニダ・パルンカジャス",["Пернида Парнкаджас"]],
+        lille:["KW-3.18","Шрифт «X». Аскин называет Лилля первым квинси, получившим силу от Юхабаха.",false,"Лилль Барро","リジェ・バロ"],
+        gerard:["KW-3.25","Шрифт «M» обозначает собственную способность Джерарда, а не дар Юхабаха.",false,"Джерард Валькирия","ジェラルド・ヴァルキリー"]
+    };
+    for (const [id,[ref,,former,name,ja,aliases=[]]] of Object.entries(vandenreichMembership)) {
+        const local=D.revision17.affiliations.vandenreich.members[id];
+        vandenreichMembership[id][1]=local.note[window.mlLang]||vandenreichMembership[id][1];
+        let c=D.characters.find(x=>x.id===id);
+        if (!sources.has(ref)) continue;
+        if(!c && name){
+            c={id,name:local.title[window.mlLang]||name,ja,aliases:[...aliases,name],factions:[{id:"quincy",former:false}],profiles:[]};
+            D.characters.push(c);
+            characters.set(id,c);
+        }
+        if(c && !c.factions.some(x=>x.id==="vandenreich")) c.factions.push({id:"vandenreich",former});
+    }
     const factionLabel = affiliation => factions.get(affiliation.id) + (affiliation.former ? " (ранее)" : "");
     const characterReference = ref => {
         const row = sources.get(ref);
@@ -725,7 +854,10 @@
             '<div class="ru">' + e(text) + '</div>' + characterReference(ref) + '</article>').join("");
         const heading = character.profiles.some(profile => novels.has(profile.source)) ?
             "Описания из источников" : "Описания из датабуков";
-        return facts + scores + (descriptions ? '<h3>' + e(heading) + '</h3>' + descriptions : "") + auditLinks(character.id);
+        const vandenreich=vandenreichMembership[character.id];
+        const affiliated=vandenreich&&sources.has(vandenreich[0])?'<article class="panel"><h3>Ванденрейх</h3><p>'+
+            e(vandenreich[1])+'</p>'+sourceLink(vandenreich[0],"Открыть источник · "+vandenreich[0])+'</article>':"";
+        return affiliated + facts + scores + (descriptions ? '<h3>' + e(heading) + '</h3>' + descriptions : "") + auditLinks(character.id);
     }
 
     function showCharacterPage() {
@@ -738,10 +870,27 @@
         $("character_overview").innerHTML = '<header class="panel"><h2>' + e(character.name) +
             '</h2><p lang="ja">' + e(character.ja) + '</p><div class="tags">' + character.factions.map(affiliation =>
                 '<span class="chip">' + e(factionLabel(affiliation)) + '</span>').join("") + '</div></header>' +
-            characterDetails(character);
+            (character.mlDesc?'<p class="panel">'+e(character.mlDesc)+'</p>':'')+characterDetails(character);
         document.title = character.name + " | MangaLex";
         if (detail.open) detail.close();
         tab("character_page");
+    }
+    for(const note of [...data.comparisons,...data.research]){
+        const accepted=terminologySourcesRev17.reviewed?.[note.id];
+        if(!accepted?.length)continue;
+        // Put a recovered middle line back between its source neighbors, not at the start of the quote.
+        const insertInSourceOrder=(previous,added)=>{
+            const out=[...previous], seen=new Set(out), seq=ref=>ref.match(/^(.+(?:-P|-C|-l))(\d+)$/u);
+            for(const ref of [...new Set(added)].sort()){
+                if(seen.has(ref))continue;
+                const m=seq(ref),later=m?out.findIndex(x=>{const n=seq(x);return n&&m[1]===n[1]&&+n[2]>+m[2];}):-1;
+                if(later>=0)out.splice(later,0,ref);else out.push(ref);
+                seen.add(ref);
+            }
+            return out;
+        };
+        note.manga=insertInSourceOrder(note.manga,accepted.filter(ref=>manuscript.has(ref)));
+        note.anime=insertInSourceOrder(note.anime,accepted.filter(ref=>sources.has(ref)));
     }
     const notes = new Map([...data.comparisons, ...data.research].map(item => [item.id, item]));
     const auditItems = data.research.filter(item=>item.v2);
@@ -753,7 +902,7 @@
             auditIndex.get(key).push(item);
         }
     }
-    function auditGroup(items,label="Наблюдения V2"){
+    function auditGroup(items,label="Сведения из источников"){
         return items.length ? '<section class="audit-group"><h3>'+e(label)+' · '+formatted.format(items.length)+'</h3><div class="catalog">'+noteTiles(items)+'</div></section>':"";
     }
     const knotIndex=new Map();
@@ -796,6 +945,7 @@
     const termSources = D.terms.map((term,index) => {
         const categories = new Set(term.contexts.length ? ["manga"] : []);
         for (const row of byTermIndex[index]) categories.add(sourceCategory(row[1]));
+        for(const link of sharedTechniqueTermLinks.get(term.id)||[])categories.add(sourceCategory(sources.get(link.source_ref)[1]));
         for (const id of data.anime_glossary.term_notes[term.id] || []) {
             for (const ref of notes.get(id).anime) categories.add(sourceCategory(sources.get(ref)[1]));
         }
@@ -867,13 +1017,14 @@
             (siblings.length ? '<details><summary>Другие записи группы</summary><div class="catalog">' +
                 noteTiles(siblings) + '</div></details>' : "") + '</article>';
     }
-    function noteOverview(id) {
+    function noteOverview(id, accepts = null) {
         let item = notes.get(id);
         const all=item.v2?.context_refs;
         if(all?.length && new URLSearchParams(location.hash.slice(1)).has("full")){
             const combined=[...new Set([...all,...item.manga,...item.anime])].sort();
             item={...item,v2:{...item.v2,context_refs:[]},manga:combined.filter(k=>manuscript.has(k)),anime:combined.filter(k=>sources.has(k))};
         }
+        if (accepts) item = {...item, manga:item.manga.filter(accepts), anime:item.anime.filter(accepts)};
         const citations = uniqueMangaPassages(item.manga.map(ref => manuscript.get(ref))).map(context);
         const terms = item.glossary_ids.map(termId => '<button type="button" data-term="' + e(termId) + '">' +
             e(byTerm.get(termId).ja + " · " + byTerm.get(termId).ru) + '</button>').join("");
@@ -881,7 +1032,7 @@
             '<button type="button" data-tech="' + e(ref) + '">' + e(byTech.get(ref).ru) + '</button>').join("");
         const cardLinks = (item.manga_card_ids || []).map(ref =>
             '<button type="button" data-con="' + e(ref) + '">' + e(byCon.get(ref).title) + '</button>').join("");
-        return '<h2>' + e(item.title) + '</h2><p class="sourceid">' + e(id) + '</p>' +
+        return '<h2>' + e(item.title) + '</h2><p class="sourceid">' + e(item.v2?.source || item.anime?.[0] || item.manga?.[0] || "") + '</p>' +
             (item.kind ? '<span class="chip">' + e(item.kind) + '</span>' : '') + '<p>' + e(item.analysis) + '</p>' +
             (item.delta ? '<p class="muted">'+e(item.delta.status)+' · '+e(item.delta.sections.join(' · '))+'</p>' +
  (item.delta.commentary?'<p><b>Контекст из аудита</b></p><p>'+e(item.delta.commentary)+'</p>':'')+
@@ -902,7 +1053,7 @@
                 return [sourceOptions.get(sourceCategory(row[1])),sourcePosition(row) || ref,row[6]]
                     .filter(Boolean).join(" · ");
             }));
-            if (kind === "con" && item.manga.length) {
+            if (item.manga.length) {
                 const line = manuscript.get(item.manga[0]);
                 labels.add("Манга · т. " + line.volume + ", стр. " + line.page);
             }
@@ -1044,13 +1195,127 @@
         return [id,{...evidence,definitions,references,categories}];
     }));
 
+    // These categories refine (rather than replace) the existing race, scope and family filters.
+    const techniqueCategoryLabels = new Map([
+        ["hado","Хадо"],["bakudo","Бакудо"],["kaido","Кайдо"],["ura-hado","Ура Хадо"],
+        ["kido-other","Прочее кидо"],["zanpakuto-shinigami","Занпакто шинигами"],
+        ["zanpakuto-arrancar","Занпакто арранкаров"],["schrift","Шрифты"],
+        ["general-shinigami","Общие техники шинигами"],["general-quincy","Общие техники квинси"],
+        ["general-arrancar","Общие техники арранкаров"],["general-fullbring","Фуллбринг"],["other","Прочие техники"],
+        ["kido","Кидо"],["shikai","Шикай"],["bankai","Банкай"],
+    ]);
+    const techniqueCategoryRank = new Map([...techniqueCategoryLabels.keys()].map((key,i)=>[key,i]));
+    const ruTechCollator = new Intl.Collator(window.mlLang||"ru",{numeric:true});
+    // Named cards often omit the branch/number from the title; map exact source spell names.
+    const knownNumberedKido = new Map([
+        ...Object.entries({"黄火閃":32,"赤火炮":31,"蒼火墜":33,"闐嵐":58,"雷吼炮":63,"双蓮蒼火墜":73,"斬華輪":78,"飛竜撃賊震天雷炮":88,"黒棺":90,"千手皎天汰炮":91,"一刀火葬":96,"五龍転滅":99}).map(([ja,n])=>[ja,["hado",n]]),
+        ...Object.entries({"斥":8,"撃":9,"伏火":12,"赤煙遁":21,"曲光":26,"嘴突三閃":30,"吊星":37,"円閘扇":39,"摑趾追雀":58,"百歩欄干":62,"鎖条鎖縛":63,"倒山晶":73,"五柱鉄貫":75,"天挺空羅":77,"九曜縛":79,"断空":81,"止繃":99,"百連閂":99,"卍禁太封":99}).map(([ja,n])=>[ja,["bakudo",n]]),
+        ["鉄風殺",["ura-hado",3]],
+    ]);
+    function techniqueCatalogMeta(t) {
+        const {races=[],families=[],schrift} = t.classification;
+        const id = D.revision17.ruNames[t.id] || t.ru || "";
+        const ja = t.ja || "";
+        const kind = t.kind || "";
+        const groups = [];
+        const add = key => groups.push(key);
+        const known = knownNumberedKido.get(ja);
+        if (known) add(known[0]);
+        else if (families.includes("Кидо") || /裏破道|破道|縛道|回道/u.test(ja) || /(?:^|[^\p{L}])(?:хадо|бакудо|кайдо)(?!\p{L})/iu.test(id)) {
+            if (/(?:^|[^\p{L}])Ура[ -]?Хадо|裏破道/iu.test(id+" "+ja)) add("ura-hado");
+            else if (/縛道/.test(ja) || /(?:^|[^\p{L}])бакудо(?!\p{L})/iu.test(id)) add("bakudo");
+            else if (/破道/.test(ja) || /(?:^|[^\p{L}])хадо(?!\p{L})/iu.test(id)) add("hado");
+            else if (/回道/.test(ja) || /(?:^|[^\p{L}])кайдо(?!\p{L})/iu.test(id) || /лечебн\p{L}* кидо|лечени\p{L}* посредством кидо/iu.test(kind+" "+id)) add("kaido");
+            else add("kido-other");
+        }
+        const bankai = families.includes("Банкай") || /^(?:банкай)(?!\p{L})/iu.test(id);
+        const sword = bankai || families.some(f=>["Занпакто","Занпакто и шикай"].includes(f));
+        const resurreccion = families.includes("Ресуррексьон");
+        if (sword && races.includes("Шинигами")) add("zanpakuto-shinigami");
+        if ((sword || resurreccion) && races.includes("Арранкары")) add("zanpakuto-arrancar");
+        if (schrift || families.includes("Шрифты")) add("schrift");
+        if (families.includes("Фуллбринг")) add("general-fullbring");
+        if (!groups.length) for (const [race,key] of [
+            ["Шинигами","general-shinigami"],["Квинси","general-quincy"],
+            ["Арранкары","general-arrancar"],["Фуллбрингеры","general-fullbring"],
+        ]) if (races.includes(race)) add(key);
+        if (!groups.length) add("other");
+        const number = id.match(/№\s*(\d+)/u)?.[1] ??
+            (groups.includes("ura-hado") ? id.match(/(?:путь|дорога)\s*(\d+)|(\d+)\s*[-–]?(?:й|я)?\s*(?:путь|дорога)/iu)?.slice(1).find(Boolean) : undefined);
+        const japaneseNumber = ja.match(/(?:裏?破道|縛道|回道)の([〇零一二三四五六七八九十百]+)/u)?.[1] ??
+            (groups.includes("ura-hado") ? ja.match(/([〇零一二三四五六七八九十百]+)の道/u)?.[1] : undefined);
+        const digits = "零一二三四五六七八九";
+        let total=0, digit=0;
+        for (const c of japaneseNumber || "") {
+            if (c==="十" || c==="百") { total+=(digit||1)*(c==="十"?10:100); digit=0; }
+            else digit=Math.max(0,digits.indexOf(c));
+        }
+        const part = ja==="卍禁太封" ? 3 : ja==="百連閂" ? 2 : /(?:вторая часть|第[二2]部|第二番)/iu.test(id+" "+ja) ? 2 : 1;
+        if (groups.some(g=>["hado","bakudo","kaido","ura-hado","kido-other"].includes(g))) groups.push("kido");
+        if (groups.includes("zanpakuto-shinigami") && (bankai || families.includes("Занпакто и шикай") || /^(?:шикай)(?!\p{L})/iu.test(id))) groups.push(bankai?"bankai":"shikai");
+        return {groups,number:number!==undefined ? Number(number) : japaneseNumber ? total+digit : known?.[1] ?? Infinity,part,stage:bankai?2:resurreccion?1:0,schrift};
+    }
+    const techniqueCatalogMetadata = new Map(D.techniques.map(t=>[t.id,techniqueCatalogMeta(t)]));
+    function compareTechniques(a,b,key,sort) {
+        const name = ruTechCollator.compare(a.tech.ru,b.tech.ru);
+        if(sort==="name") return name;
+        if(sort==="name-desc") return -name;
+        if(sort==="original") return a.index-b.index;
+        const ma=a.meta, mb=b.meta;
+        const ca=key||ma.groups[0], cb=key||mb.groups[0];
+        return techniqueCategoryRank.get(ca)-techniqueCategoryRank.get(cb) ||
+            (ca==="kido" ? techniqueCategoryRank.get(ma.groups[0])-techniqueCategoryRank.get(mb.groups[0]) || ma.number-mb.number || ma.part-mb.part : 0) ||
+            (["hado","bakudo","kaido","ura-hado","kido-other"].includes(ca)
+                ? (ma.number-mb.number || ma.part-mb.part)
+                : ca==="schrift" ? ruTechCollator.compare(ma.schrift||"~",mb.schrift||"~")
+                : ca.startsWith("zanpakuto-") ? ma.stage-mb.stage : 0) || name || a.index-b.index;
+    }
+    function renderTechniqueCategoryOverview(key) {
+        const slot = $("techcategoryoverview");
+        const item = terminologySourcesRev17.categories.find(x=>x.category_id===key);
+        slot.hidden = !item;
+        const related = {
+            kido:["hado","bakudo","kaido"], hado:["kido","bakudo","kaido"], bakudo:["kido","hado","kaido"], kaido:["kido","hado","bakudo"],
+            "zanpakuto-shinigami":["shikai","bankai"], shikai:["zanpakuto-shinigami","bankai"], bankai:["zanpakuto-shinigami","shikai"]
+        };
+        if(!item) {slot.innerHTML="";return;}
+        const labels = (related[key] || []).map(k=>'<a class="smallbtn" href="#techcat='+e(k)+'">'+e(techniqueCategoryLabels.get(k))+'</a>').join(' ');
+        const selected = sectionSources.get("techniques")?.selected || new Set();
+        const quotes = item.sources.map(ex=>{
+            const ref = ex.source_ref;
+            const row = sources.get(ref);
+            const line=manuscript.get(ref);
+            if ((!row || !selected.has(sourceCategory(row[1]))) && (!line || !selected.has("manga")))return "";
+            const href=line?'#'+e(ref):entryAddress("source",ref);
+            return '<article class="panel"><div class="jp" lang="ja">'+e(ex.ja)+'</div><div class="ru">'+e(ex.ru)+'</div>'+
+                '<p class="muted">'+e(ex.claim || "")+'</p><a href="'+e(href)+'" target="_blank" rel="noopener">Открыть контекст · '+e(ref)+'</a></article>';
+        }).join('');
+        slot.innerHTML = '<h3>'+e(item.title[window.mlLang||"ru"])+'</h3><p>'+e(item.summary[window.mlLang||"ru"])+'</p><div class="termrefs">'+labels+'</div>'+
+            (quotes?'<details><summary>Цитаты из выбранных источников</summary>'+quotes+'</details>':'');
+    }
+    function techniqueCategoryRoute() {
+        const key = new URLSearchParams(location.hash.slice(1)).get("techcat");
+        if (!techniqueCategoryLabels.has(key)) return;
+        $("techcategory").value=key;
+        tab("techniques");
+        window.renderTechniqueCatalog();
+    }
+
     window.renderTechniqueCatalog = function () {
         const selected = sectionSources.get("techniques").selected;
         const query = n($("techq").value.trim());
-        const sections = new Map(["Общие способности","Личные способности","Предметы и устройства"].map(scope => [scope,[]]));
+
+        const key = $("techcategory").value;
+        const sort = $("techcatalogsort").value;
+        const sections = new Map((sort==="natural" ? (key ? [key] : [...techniqueCategoryLabels.keys()]) : ["all"]).map(group=>[group,[]]));
         let count = 0;
+        let index = 0;
+        renderTechniqueCategoryOverview(key);
         for (const tech of D.techniques) {
             const {races,scope,families,schrift} = tech.classification;
+            const meta = techniqueCatalogMetadata.get(tech.id);
+            index++;
+            if (key && !meta.groups.includes(key)) continue;
             if (tech.catalog_hidden ||
                 query && !n([tech.ja,tech.reading,tech.reading_ru,tech.fandom_ru,tech.ru,
                     tech.description,tech.kind,schrift ? "Шрифт " + schrift : "",...families].join(" ")).includes(query)) continue;
@@ -1059,34 +1324,37 @@
                 !allowsFacet("techfamily",families) ||
                 !allowsFacet("techvol",tech.evidence.map(line => line.volume))) continue;
             const labels = selected.has("manga") && !tech.source_only ? ["manga"] : [];
+            const linkedCategories = new Set(extraSourcesForTechnique(tech.id).map(link=>sourceCategory(sources.get(link.source_ref)[1])).filter(category=>selected.has(category)));
+            for(const category of linkedCategories) labels.push(sourceOptions.get(category));
             for (const [category,label] of techniqueEntries.get(tech.id)?.categories || []) {
                 if (selected.has(category)) labels.push(label);
             }
             if (labels.length) {
-                sections.get(scope).push({html:techCard(tech,labels),schrift});
+                sections.get(sort==="natural" ? key || meta.groups[0] : "all").push({html:techCard(tech,labels),tech,meta,index});
                 count++;
             }
         }
-        const schriftenOnly = $("techfamily").facetSelection.size === 1 && $("techfamily").facetSelection.has("Шрифты");
         $("techresults").innerHTML = [...sections].filter(([,cards]) => cards.length).map(([scope,cards]) =>
-            '<section class="tech-scope"><h3>' + e(scope) + '</h3><div class="catalog">' +
-            (schriftenOnly ? cards.sort((a,b) => (a.schrift ?? "z").localeCompare(b.schrift ?? "z")) : cards)
-                .map(card => card.html).join("") + '</div></section>').join("") || '<p class="empty">Нет совпадений.</p>';
+            '<section class="tech-scope">' + (scope!=="all" ? '<h3>' + e(techniqueCategoryLabels.get(scope)) + '</h3>' : '') + '<div class="catalog">' +
+            cards.sort((a,b)=>compareTechniques(a,b,key,sort)).map(card => card.html).join("") +
+            '</div></section>').join("") || '<p class="empty">Нет совпадений.</p>';
         const scopeItems=[...auditItems,...knotItems.filter(a=>a.delta&&a.manga_technique_ids.length)].filter(a=>(a.v2||a.delta).sections.includes("Техники")&&a.v2?.status!=="ocr_gap"&&noteFromSources(a,selected)&&
             allowsFacet("techvol",noteVolumes(a))&&
-            (["techkind","techrace","techscope","techfamily"].every(key=>allowsFacet(key,[]))||
-            a.manga_technique_ids.some(id=>{const t=byTech.get(id),c=t.classification;
-                return !t.catalog_hidden&&allowsFacet("techkind",[t.ja||t.named?"named":"unnamed"])&&allowsFacet("techrace",c.races)&&allowsFacet("techscope",[c.scope])&&allowsFacet("techfamily",c.families)}))
+            ((!key && ["techkind","techrace","techscope","techfamily"].every(id=>allowsFacet(id,[])))||
+            a.manga_technique_ids.some(id=>{const t=byTech.get(id),c=t?.classification;
+                return !!c&&!t.catalog_hidden&&(!key||techniqueCatalogMetadata.get(id)?.groups.includes(key))&&allowsFacet("techkind",[t.ja||t.named?"named":"unnamed"])&&allowsFacet("techrace",c.races)&&allowsFacet("techscope",[c.scope])&&allowsFacet("techfamily",c.families)}))
             && noteMatches(a,query));
         if(scopeItems.length){
             $("techresults").querySelector(".empty")?.remove();
-            $("techresults").insertAdjacentHTML("beforeend",auditGroup(scopeItems.filter(a=>a.delta),"Применения и условия в новеллах")+auditGroup(scopeItems.filter(a=>a.v2),"Применения и условия · V2"));
+            $("techresults").insertAdjacentHTML("beforeend",auditGroup(scopeItems.filter(a=>a.delta),"Применения и условия в новеллах")+auditGroup(scopeItems.filter(a=>a.v2),"Применения и условия из других источников"));
         }
         $("techcount").textContent = "Найдено карточек: " + formatted.format(count+scopeItems.length);
     };
     mountSources("techniques",$("techniques").querySelector(".tools"),renderTechniqueCatalog);
-    listenForFilters(["techrace","techscope","techfamily"],renderTechniqueCatalog);
+    listenForFilters(["techrace","techscope","techfamily","techcategory","techcatalogsort"],renderTechniqueCatalog);
     renderTechniqueCatalog();
+    window.addEventListener("hashchange",techniqueCategoryRoute);
+    techniqueCategoryRoute();
     const powerSourceResults = document.createElement("section");
     powerSourceResults.id = "power_source_matches";
     powerSourceResults.hidden = true;
@@ -1201,9 +1469,9 @@
         ["anime_dot_classic","Сцены старого аниме и фильма"],
         ["anime_dot_tybw","Сцены TYBW"],
         ["klub_power_research","Ответы Кубо о силе и способностях"],
-        ["research","Сверка источников"],["subtitle_audit","Аудит субтитров"],
+        ["research","Сверка источников"],["subtitle_audit","Указатель субтитров"],
     ]);
-    for(const category of new Set(auditItems.flatMap(a=>a.v2.sections)))researchCategories.set("v2_"+category,"V2 · "+category);
+    for(const category of new Set(auditItems.flatMap(a=>a.v2.sections)))researchCategories.set("v2_"+category,"Источники · "+category);
     const auditSearch=document.createElement("input");
     auditSearch.type="search"; auditSearch.placeholder="Поиск по наблюдениям, участникам и источникам";
     auditSearch.id="audit_search";auditSearch.style.width="100%";
@@ -1228,7 +1496,7 @@
         "Категории исследования",renderResearch,{expanded:true});
     $("research_filters").append(researchCategoryFilter.container);
     const deltaLabels=new Map([...new Set(knotItems.flatMap(x=>x.delta?.sections||[]))].map(x=>[x,x]));
-    const deltaFilters=filterButtons(deltaLabels,new Set(deltaLabels.keys()),"Темы аудита новелл",renderResearch,{expanded:true});
+    const deltaFilters=filterButtons(deltaLabels,new Set(deltaLabels.keys()),"Темы новелл",renderResearch,{expanded:true});
     $("research_filters").append(deltaFilters.container);
     mountSources("source_research",$("research_filters"),renderResearch);
     const auditData = data.subtitle_audit;
@@ -1345,40 +1613,71 @@
     window.openTech = id => window.open(entryAddress("tech",id),"_blank","noopener");
     window.openCon = id => window.open(entryAddress("con",id),"_blank","noopener");
 
-    let activeTechnique;
+    let activeTechnique, activeTechNote, techniqueManga;
+    const publicTechniqueSummary = value => String(value || "").split(/(?<=[.!?…])\s+(?=[А-ЯЁA-Z«])|\n+/u)
+        .filter(part => !/\bV2\b|аудит|редакционн[а-яё]* (?:сверк|провер|истори)|черновик|чекпойнт/iu.test(part)).join(" ").trim();
     const techniqueContexts = document.createElement("div");
+    function extraTechniqueQuote(link) {
+        const source = sources.get(link.source_ref);
+        const focus = link.excerpts.filter(ex=>ex.position==="focus");
+        const lines=focus.length ? focus : link.excerpts.slice(0,1);
+        const title=sourceOptions.get(sourceCategory(source[1]));
+        const href=entryAddress("excerpt",link.technique_id+"~"+link.source_ref);
+        return '<article class="panel"><p class="muted">'+e(title)+' · '+e(link.relation==="contextual"?"Связанный контекст":"Прямое упоминание")+'</p>'+
+            lines.map(ex=>(ex.ja?'<div class="jp" lang="ja">'+e(ex.ja)+'</div>':'')+(ex.ru?'<div class="ru">'+e(ex.ru)+'</div>':'')).join("")+
+            '<a href="'+e(href)+'" target="_blank" rel="noopener">'+e(lines.some(ex=>ex.ru)?"Открыть контекст":({ru:"Перевод в полном фрагменте",en:"Russian translation in full passage",ja:"全文にロシア語訳あり"}[window.mlLang||"ru"]))+' · '+e(link.source_ref)+'</a></article>';
+    }
+    function extraSourceContext(link) {
+        const source=sources.get(link.source_ref);
+        const parts = link.excerpts.map(ex=>'<div class="context"><span class="chip">'+e(ex.position==="focus"?"Цитата":ex.position==="before"?"Перед цитатой":"После цитаты")+
+            '</span>'+(ex.ja?'<div class="jp" lang="ja">'+e(ex.ja)+'</div>':'')+(ex.ru?'<div class="ru">'+e(ex.ru)+'</div>':'')+'</div>').join("");
+        const parent=isBookEntry(source) && source[5][4] ? source[5][4] : link.source_ref;
+        return '<h2>'+e(newTechniqueById.get(link.technique_id).ru)+'</h2><p>'+e(sourceOptions.get(sourceCategory(source[1])))+' · '+e(sourcePosition(source))+'</p>'+parts+
+            '<p>'+sourceLink(parent,"Открыть полный исходный фрагмент · "+parent)+'</p>';
+    }
+    const techniqueQuote = ref => quote(sources.get(ref),true,true)
+        .replace('>' + e(ref) + '</a>', '>Открыть контекст · ' + e(ref) + '</a>');
     const renderTechniqueContexts = () => {
-        if (!activeTechnique) return;
         const selected = sectionSources.get("tech_page").selected;
-        $("tech_manga_evidence").classList.toggle("hidden",activeTechnique.source_only || !selected.has("manga"));
+        const appears = ref => sources.has(ref) && selected.has(sourceCategory(sources.get(ref)[1]));
+        if (activeTechNote) {
+            techniqueContexts.innerHTML = noteOverview(activeTechNote.id,
+                ref => manuscript.has(ref) ? selected.has("manga") : appears(ref));
+            return;
+        }
+        if (!activeTechnique) return;
+        const extraEvidence = extraSourcesForTechnique(activeTechnique.id).filter(link=>appears(link.source_ref));
         const evidence = techniqueEntries.get(activeTechnique.id);
-        const appears = ref => selected.has(sourceCategory(sources.get(ref)[1]));
         const reviewedRefs = new Set(evidence?.scenes.flatMap(scene => scene.refs));
         const scenes = (evidence?.scenes || []).map(scene => {
             const refs = scene.refs.filter(appears);
             return refs.length ? '<article class="panel"><h4>' + e(episodeLabel(sources.get(refs[0]))) + '</h4><p>' + e(scene.text) +
-                '</p>' + refs.map(ref => quote(sources.get(ref),true,true)).join("") + '</article>' : "";
+                '</p>' + refs.map(ref => techniqueQuote(ref)).join("") + '</article>' : "";
         }).join("");
-        const audited = (evidence?.notes || []).map(id => notes.get(id)).filter(item => item.anime.some(appears));
+        const audited = (evidence?.notes || []).map(id => notes.get(id)).filter(Boolean)
+            .map(item => ({...item, manga:item.manga.filter(() => selected.has("manga")), anime:item.anime.filter(appears)}))
+            .filter(item => item.manga.length || item.anime.length);
         const definitions = (evidence?.definitions || []).filter(appears);
         const novelEvidence = definitions.filter(ref => sources.get(ref)[4] === "novel_entry");
         const databookEvidence = definitions.filter(ref => sources.get(ref)[4] === "databook_entry");
-        const referenceRecords = evidence.references.filter(appears);
+        const referenceRecords = (evidence?.references || []).filter(appears);
         const mentions = (evidence?.mentions || []).filter(ref => !reviewedRefs.has(ref) && appears(ref));
         const translated = mentions.filter(ref => sources.get(ref)[3]).length;
         techniqueContexts.innerHTML =
+            (extraEvidence.length?'<h3>Выдержки из источников</h3>'+extraEvidence.map(extraTechniqueQuote).join(""):'')+
             (scenes ? '<h3>Сцены из аниме</h3>' + scenes : '') +
             (databookEvidence.length ? '<h3>Определения в датабуке</h3>' +
-                databookEvidence.map(ref => '<article class="panel">' + quote(sources.get(ref),true,true) + '</article>').join("") : '') +
+                databookEvidence.map(ref => '<article class="panel">' + techniqueQuote(ref) + '</article>').join("") : '') +
             (novelEvidence.length ? '<h3>Фрагменты новеллы</h3>' +
-                novelEvidence.map(ref => '<article class="panel">' + quote(sources.get(ref),true,true) + '</article>').join("") : '') +
+                novelEvidence.map(ref => '<article class="panel">' + techniqueQuote(ref) + '</article>').join("") : '') +
             (referenceRecords.length ? '<h3>Дополнительные источники</h3>' +
-                referenceRecords.map(ref => quote(sources.get(ref),true,true)).join("") : '') +
+                referenceRecords.map(ref => techniqueQuote(ref)).join("") : '') +
             (audited.length ? '<h3>Сверка с другими источниками</h3><div class="catalog">' + notePreviews(audited,"tech") + '</div>' : '') +
             (mentions.length ? '<details><summary>Совпадения по названию · ' + formatted.format(mentions.length) +
                 ' · с переводом ' + formatted.format(translated) + '</summary><p class="muted">Употребления названия в субтитрах.</p>' +
-                mentions.map(ref => quote(sources.get(ref),true,true)).join("") + '</details>' : '');
-        techniqueContexts.insertAdjacentHTML("beforeend",auditLinks(activeTechnique.id,selected));
+                mentions.map(ref => techniqueQuote(ref)).join("") + '</details>' : '');
+        if (techniqueManga && !activeTechnique.source_only && selected.has("manga")) techniqueContexts.prepend(techniqueManga);
+        if (!techniqueContexts.firstElementChild) techniqueContexts.innerHTML = '<p class="muted" role="status">Для выбранных источников цитат нет.</p>';
     };
     const techniqueFilters = mountSources("tech_page",$("tech_overview"),renderTechniqueContexts);
     techniqueFilters.container.after(techniqueContexts);
@@ -1392,16 +1691,29 @@
             return;
         }
         activeTechnique = technique;
+        activeTechNote = technique ? null : note;
         document.title = (technique?.ru || note.title) + " | MangaLex";
         const classification = technique?.classification;
         const tags = classification ? [...classification.races,classification.scope,...classification.families,
             ...(classification.schrift ? ["Шрифт " + classification.schrift] : [])] : [];
-        $("tech_overview").innerHTML = technique ? techniqueOverview(technique.id) : noteOverview(note.id);
+        const overview = $("tech_overview");
+        overview.innerHTML = technique ? techniqueOverview(technique.id) : '<h2>' + e(note.title) + '</h2>';
+        techniqueManga = overview.querySelector("#tech_manga_evidence");
+        techniqueManga?.remove();
+        if (techniqueManga && !techniqueManga.querySelector(".context")) techniqueManga = null;
+        if (technique) {
+            const description = overview.querySelector("h3 + p");
+            const summary = technique.id==="v41-tech007" ?
+                "Респира — дыхание смерти Баррагана: он выпускает силу старения наружу, и она разрушает то, чего касается, в том числе Кидо. Барраган говорит, что один раз намеренно замедлил атаку; её точные скорость и радиус не установлены. Хачиген перенёс свою поражённую руку внутрь тела Баррагана, и тот погиб. Почему сила обычно не поражает его самого, Хачиген объясняет гипотезой о защите поверхности тела." :
+                publicTechniqueSummary(technique.description);
+            if (description && summary) description.textContent = summary;
+            else if (description) { description.previousElementSibling.remove(); description.remove(); }
+        }
         if (tags.length) $("tech_overview").querySelector(".meaning").insertAdjacentHTML("afterend",
             '<div class="tags">' + tags.map(label => '<span class="chip">' + e(label) + '</span>').join("") + '</div>');
-        techniqueFilters.container.hidden = !technique;
-        techniqueContexts.hidden = !technique;
-        if (technique) techniqueFilters.enableAll();
+        techniqueFilters.container.hidden = false;
+        techniqueContexts.hidden = false;
+        techniqueFilters.enableAll();
         if (detail.open) detail.close();
         tab("tech_page");
     }
@@ -1428,6 +1740,17 @@
 
     function showReferencePage() {
         const route = new URLSearchParams(location.hash.slice(1));
+        const excerptQuery=route.get("excerpt");
+        if (excerptQuery) {
+            const [techId,sourceId]=excerptQuery.split("~");
+            const link=extraSourcesForTechnique(techId).find(x=>x.source_ref===sourceId);
+            if(link) {
+                $("reference_overview").innerHTML=extraSourceContext(link);
+                document.title=newTechniqueById.get(techId).ru+" · Источник | MangaLex";
+                tab("reference_page");
+                return;
+            }
+        }
         const rawSource = sources.get(route.get("raw-book-page"));
         const rawPage = isBookPage(rawSource);
         const source = rawPage ? rawSource : sources.get(route.get("source"));
@@ -1457,4 +1780,3 @@
     showCharacterPage();
     showReferencePage();
 })();
-

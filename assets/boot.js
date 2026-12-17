@@ -1,7 +1,7 @@
 (() => {
     'use strict';
     const parts=Array.from({length:8},(_,i)=>'data/part-0'+(i+1)+'.js?v=14');
-    const scripts=['assets/reader.js','assets/supplement.js?v=14'];
+    const scripts=['assets/reader.js','assets/supplement.js?v=16'];
     const bar=document.getElementById('pages-status');
     const status=document.getElementById('pages-loading');
     const retry=document.getElementById('pages-retry');
@@ -41,6 +41,7 @@
         const chunks=parts.map((_,i)=>decodePart(window.mangaLexChunks[i]));
         delete window.mangaLexChunks;
         window.mangaLexData=await decompress(new Blob(chunks).stream());
+        await window.mlLocalize(window.mangaLexData);
         const glossarySources=window.quickGlossary.stop();
         for(const script of scripts) await loadScript(script);
         if(glossarySources) window.restoreGlossarySources(glossarySources);
@@ -67,11 +68,14 @@
     const openHash=()=>{if(location.hash.length>1&&!ready){selected=undefined;full();}};
     window.addEventListener('hashchange',openHash);
     retry.addEventListener('click',()=>location.reload());
-    if(location.hash.length>1)full();
+    if(location.hash.length>1||new URLSearchParams(location.search).has('record'))full();
     else {
       (async()=>{
         let index;
-        if(location.protocol==='file:'){
+        if(window.mlLang!=='ru'){
+          await loadScript('data/glossary-'+window.mlLang+'.js?v=16');
+          index=await decompress(new Blob([decodePart(window.mlLanguageIndex)]).stream());delete window.mlLanguageIndex;
+        }else if(location.protocol==='file:'){
           await loadScript('data/glossary-local.js?v=14');
           index=await decompress(new Blob([decodePart(window.localGlossaryGzip)]).stream());
           delete window.localGlossaryGzip;
