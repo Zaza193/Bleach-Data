@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>MangaLex · BLEACH</title><link rel="stylesheet" href="catalog-ui.css"></head>
 <body><style>
-:root[data-tone=light]{color-scheme:light;--bg:#f7f7f5;--panel:#fff;--line:#d6d8dd;--fg:#17202b;--muted:#465263;--accent:#905017}
+:root:not([data-tone=dark]){color-scheme:light;--bg:#f7f7f5;--panel:#fff;--line:#d6d8dd;--fg:#17202b;--muted:#465263;--accent:#16313f}
 :root[data-tone=dark]{color-scheme:dark}
 #mlbar{border-bottom:1px solid var(--line);background:var(--panel)}
 #mlbar nav{max-width:65rem;margin:auto;padding:1rem 1.15rem;display:flex;align-items:center;gap:.8rem;flex-wrap:wrap}
@@ -73,13 +73,13 @@
 <script>
 (()=>{
 const $=s=>document.querySelector(s), root=document.documentElement;
-const save=(k,v)=>{try{localStorage.setItem('ml.'+k,v)}catch{}}, read=k=>{try{return localStorage.getItem('ml.'+k)}catch{}};
+const save=(k,v)=>{try{(k==='theme'?sessionStorage:localStorage).setItem('ml.'+k,v)}catch{}}, read=k=>{try{return (k==='theme'?sessionStorage:localStorage).getItem('ml.'+k)}catch{}};
 const labels={ru:['','Скачать базу','Светлая тема','Тёмная тема','Закрыть'],en:['','Download','Light theme','Dark theme','Close'],ja:['','ダウンロード','ライトモード','ダークモード','閉じる']};
 let words=labels.ru, tone=read('theme')==='dark'?'dark':'light';
 function theme(){root.dataset.tone=tone;const dark=tone==='dark',b=$('#tone');b.title=words[dark?2:3];b.setAttribute('aria-label',b.title);b.innerHTML='<svg aria-hidden="true" viewBox="0 0 24 24">'+(dark?'<circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5"/>':'<path d="M21 13A9 9 0 0 1 11 3a9 9 0 1 0 10 10Z"/>')+'</svg>'}
 $('#tone').onclick=()=>{tone=tone==='dark'?'light':'dark';save('theme',tone);theme()};
 const dlg=$('#mlinfo'),box=$('#mlbody');
-function localize(){const l=['ru','en','ja'].find(v=>v===read('language'))||'ru';words=labels[l];$('#mlbar').lang=dlg.lang=l;$('#mlinfo button').setAttribute('aria-label',words[4]);theme()}
+function localize(){tone=read("theme")==="dark"?"dark":"light";const l=['ru','en','ja'].find(v=>v===read('language'))||'ru';words=labels[l];$('#mlbar').lang=dlg.lang=l;$('#mlinfo button').setAttribute('aria-label',words[4]);theme()}
 document.addEventListener('click',e=>{const a=e.target.closest('.open-db');if(a)save('language',a.hreflang)});window.addEventListener('pageshow',()=>{tone=read('theme')==='dark'?'dark':'light';localize()});window.addEventListener('storage',e=>{if(e.key==='ml.theme'){tone=e.newValue==='dark'?'dark':'light';theme()}});localize();
 
 $('#getdb').onclick=()=>{$('#mltitle').textContent=words[1];dlg.showModal()};
