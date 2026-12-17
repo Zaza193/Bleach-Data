@@ -1,6 +1,6 @@
 (() => {
     'use strict';
-const version="4ea1e44192c7d6",bundles={"en": ["data/evidence-en-0.js", "data/evidence-en-1.js", "data/evidence-en-2.js", "data/evidence-en-3.js"], "ja": ["data/evidence-ja-0.js", "data/evidence-ja-1.js", "data/evidence-ja-2.js", "data/evidence-ja-3.js"]};
+const version="1c7d7210676626",bundles={"en": ["data/evidence-en-0.js", "data/evidence-en-1.js", "data/evidence-en-2.js", "data/evidence-en-3.js"], "ja": ["data/evidence-ja-0.js", "data/evidence-ja-1.js", "data/evidence-ja-2.js", "data/evidence-ja-3.js"]};
 
     async function prepareCache(){
       if(!navigator.serviceWorker||location.protocol==="file:")return;
@@ -44,7 +44,7 @@ const version="4ea1e44192c7d6",bundles={"en": ["data/evidence-en-0.js", "data/ev
     }
     function showFailure(error) {
       console.error(error);
-      announce('Не удалось загрузить базу MangaLex.');
+      announce('Не удалось загрузить базу Bleach Daten.');
       retry.hidden=false;
     }
     function full(target) {

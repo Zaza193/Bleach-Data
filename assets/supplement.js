@@ -799,7 +799,7 @@
         $("term_context_count").textContent = combined.length || inheritedUnique.size || independent.length ?
             "Контекстов: " + formatted.format(combined.length+inheritedUnique.size+independent.length) :
             sceneNotes.length ? "" : activeTermSources.size ? "Контекстов нет." : "Все источники выключены.";
-        $("term_contexts").innerHTML = (sceneNotes.length ? '<h3>Разобранные сцены аниме</h3><div class="catalog">' +
+        $("term_contexts").innerHTML = (sceneNotes.length ? '<h3>'+charT('Разбор источников','Source notes','出典の解説')+'</h3><div class="catalog">' +
             noteTiles(sceneNotes) + '</div>' : "") + combined.map(result => {
             const item = result.item;
             const pair = sources.get(item[7]);
@@ -823,13 +823,13 @@
         const id = new URLSearchParams(location.hash.slice(1)).get("term");
         const term = byTerm.get(id);
         if (!term) {
-            document.title = "MangaLex · BLEACH / 01–75";
+            document.title = "Bleach Daten";
             if (activeTerm && !$("term_page").classList.contains("hidden")) tab("terms");
             activeTerm = null;
             return;
         }
         activeTerm = term;
-        document.title = term.ja + " · " + term.ru + " | MangaLex";
+        document.title = term.ja + " · " + term.ru + " | Bleach Daten";
         $("term_overview").innerHTML = termOverview(id,termExplanation(term)) + termRelations(term);
         if (detail.open) detail.close();
         tab("term_page");
@@ -1216,7 +1216,7 @@
         overview.append(selector,panel);
         pick(Object.hasOwn(names,active)?active:"biography");
 
-        document.title = character.name + " | MangaLex";
+        document.title = character.name + " | Bleach Daten";
         if (detail.open) detail.close();
         tab("character_page");
     }
@@ -1926,19 +1926,7 @@
     renderResearch();
 
 
-    for (const [sectionId,resultId] of [["qa","qalist"]]) {
-        const result = $(resultId);
-        const empty = document.createElement("p");
-        empty.className = "empty hidden";
-        empty.textContent = "Нет совпадений.";
-        mountSources(sectionId,result,() => {
-            const showManga = sectionSources.get(sectionId).selected.has("manga");
-            result.classList.toggle("hidden",!showManga);
-            empty.classList.toggle("hidden",showManga);
-        });
-        const filter = sectionSources.get(sectionId);
-        result.before(filter.container,empty);
-    }
+
 
     // Scoped multiplier display vocabulary; source excerpts are not rewritten.
     const mTranslations={
@@ -2329,7 +2317,7 @@
         }
         activeTechnique = technique;
         activeTechNote = technique ? null : note;
-        document.title = (technique?.ru || note.title) + " | MangaLex";
+        document.title = (technique?.ru || note.title) + " | Bleach Daten";
         const classification = technique?.classification;
         const tags = classification ? [...classification.races,classification.scope,...classification.families,
             ...(classification.schrift ? ["Шрифт " + classification.schrift] : [])] : [];
@@ -2363,7 +2351,7 @@
             if (!$("con_page").classList.contains("hidden")) tab("contradictions");
             return;
         }
-        document.title = (card?.title || note.title) + " | MangaLex";
+        document.title = (card?.title || note.title) + " | Bleach Daten";
         const related = card && notesByContradiction.get(card.id);
         $("con_overview").innerHTML = card ? (card.catalog_subject ? "" : '<p class="muted">Материалы сверки манги</p>') +
             contradictionOverview(card.id) +
@@ -2383,7 +2371,7 @@
             const link=extraSourcesForTechnique(techId).find(x=>x.source_ref===sourceId);
             if(link) {
                 $("reference_overview").innerHTML=extraSourceContext(link);
-                document.title=newTechniqueById.get(techId).ru+" · Источник | MangaLex";
+                document.title=newTechniqueById.get(techId).ru+" · Источник | Bleach Daten";
                 tab("reference_page");
                 return;
             }
@@ -2402,7 +2390,7 @@
             note ? noteOverview(note.id) : powerOverview(power.id) +
             (power.source_references || []).map(ref => '<article class="panel">' + quote(sources.get(ref),true,true) + '</article>').join("");
         $("reference_overview").insertAdjacentHTML("beforeend",auditLinks(source?.[0]||note?.id||power?.id));
-        document.title = $("reference_overview").querySelector("h2").textContent + " | MangaLex";
+        document.title = $("reference_overview").querySelector("h2").textContent + " | Bleach Daten";
         if (detail.open) detail.close();
         tab("reference_page");
     }

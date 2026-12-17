@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>MangaLex · BLEACH</title><link rel="stylesheet" href="catalog-ui.css"></head>
+<html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Bleach Daten</title><link rel="stylesheet" href="catalog-ui.css"></head>
 <body><style>
 :root:not([data-tone=dark]){color-scheme:light;--bg:#f7f7f5;--panel:#fff;--line:#d6d8dd;--fg:#17202b;--muted:#465263;--accent:#16313f}
 :root[data-tone=dark]{color-scheme:dark}
@@ -46,14 +46,29 @@
 #mlinfo a{font-size:.95rem;padding:.45rem 0}
 @media(min-width:811px) and (max-width:950px){#mlbar nav{gap:.4rem;padding-inline:.7rem}#mlbar h1{font-size:1.05rem}#mlbar #getdb{font-size:.77rem}}
 @media(max-height:780px) and (min-width:761px){.grid .tile{font-size:clamp(14px,1.15vw,16px);line-height:1.42;padding:14px}#mlbar~main{padding-block:12px}}
-@media(max-width:760px){#mlbar~main .grid{display:flex;overflow-x:auto;scroll-snap-type:x mandatory;align-items:start;padding-bottom:5px}
-.grid .tile{flex:0 0 94%;scroll-snap-align:start;line-height:1.42;font-size:clamp(14px,3.8vw,16px);padding:13px}
-.grid .tile:last-child{scroll-snap-align:end}
-#mlbar~main{padding:10px}
-#mlbar #getdb{font-size:.8rem;padding:.5rem .3rem}#mlbar #getdb svg{display:none}}
+
+.grid .about-mobile{display:none}
+@media(max-width:760px){
+ #mlbar~main{padding:10px}
+ #mlbar~main .grid{display:grid;grid-template-columns:minmax(0,1fr);gap:10px}
+ #mlbar~main .grid .tile{display:flex;flex-direction:column;min-width:0;padding:10px;gap:8px;font-size:15px;line-height:1.42}
+ .grid .tile>.open-db{order:-1;width:100%;margin:0;min-height:48px;padding:8px;font-size:15px;box-sizing:border-box}
+ .grid .tile>p{display:none}
+ .grid .tile>.about-mobile{display:block;border:0;padding:0}
+ .grid .tile>details{font-size:14px;padding-top:6px}
+ .grid .tile summary{padding:2px 3px}
+ #mlbar #getdb{font-size:.8rem;padding:.5rem .3rem}
+ #mlbar #getdb svg{display:none}
+}
+@media(max-width:760px) and (max-height:650px){
+ #mlbar~main .grid .tile{gap:4px;padding:7px}
+ #mlbar~main .grid{gap:6px}
+ .grid .tile>.open-db{font-size:14px;min-height:42px}
+ .grid .tile>details{padding-top:2px}
+}
 .grid .tile .open-db span{color:inherit}.grid .open-db{color:#15191e}:root[data-tone=light] .grid .open-db{color:#fff}</style>
-<header id="mlbar"><nav aria-label="MangaLex">
-<h1><b>BLEACH</b><i>/</i>MangaLex</h1>
+<header id="mlbar"><nav aria-label="Bleach Daten">
+<h1><b>Bleach Daten</b></h1>
 <div class="tools">
 <button id="tone" type="button"></button></div>
 <div class="actions">
@@ -87,7 +102,7 @@ const full=$('#full'), msg=$('#progress');
 full.onclick=async()=>{
 full.disabled=true;
 try{
-const parts=[["database-93b08e60b8-0.bin", 18000000], ["database-93b08e60b8-1.bin", 18000000], ["database-93b08e60b8-2.bin", 18000000], ["database-93b08e60b8-3.bin", 13317495]], buffers=[];
+const parts=[["database-d4765b04c7-0.bin", 18000000], ["database-d4765b04c7-1.bin", 18000000], ["database-d4765b04c7-2.bin", 18000000], ["database-d4765b04c7-3.bin", 13331698]], buffers=[];
 for(const [file,size] of parts){
 msg.textContent='ZIP · '+(buffers.length+1)+' / '+parts.length;
 const r=await fetch('./exports/'+file);
@@ -105,14 +120,23 @@ dlg.onclick=e=>{if(e.target===dlg){const r=dlg.getBoundingClientRect();if(e.clie
   
   <p>При подготовке переводов, заметок и указателей использовался ИИ. База охватывает много материалов, но при распознавании текста, переводе и разборе контекста возможны ошибки. В спорных случаях сверяйся с оригиналом.</p>
 <a class="open-db" href="./ru.html" hreflang="ru"><span>Перейти к базе данных на русском языке</span><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M4 12h16m-7-7 7 7-7 7"/></svg></a>
+<details class="about-mobile"><summary>О базе</summary><p>Неофициальная база по BLEACH: персонажи, техники, термины и другие сведения со ссылками на источники. В основе — японский текст манги, субтитры оригинального аниме, «Тысячелетней кровавой войны» и фильма <i>Memories of Nobody</i>, новеллы, датабуки, карточки KEY WORD и ответы Кубо из Klub Outside.</p>
+  
+  <p>При подготовке переводов, заметок и указателей использовался ИИ. База охватывает много материалов, но при распознавании текста, переводе и разборе контекста возможны ошибки. В спорных случаях сверяйся с оригиналом.</p></details>
 <details><summary>Использованные издания</summary><p>Тома 1–75 в разметке базы, включая дополнительные главы.</p><p>Датабуки: SOULs, KaraBuri+, MASKED, UNMASKED.</p><p>Новеллы: Spirits Are Forever With You I–II, The Death Save The Strawberry, WE DO knot ALWAYS LOVE YOU, THE HONEY DISH RHAPSODY, LETTERS FROM THE OTHER SIDE, Can’t Fear Your Own World I–III.</p></details></section>
 <section class="tile" lang="en"><p>An unofficial BLEACH reference for characters, techniques, terminology and more, with links to the source material. It draws on Japanese manga transcriptions, subtitles for the original anime, <i>Thousand-Year Blood War</i> and <i>Memories of Nobody</i>, novels, databooks, KEY WORD cards and Kubo’s Klub Outside answers.</p>
   
   <p>AI helped prepare translations, notes and indexes. The database covers a wide range of material, but transcription, translation and interpretation errors are possible. Check the original when a detail is in dispute.</p>
 <a class="open-db" href="./catalog.html?lang=en" hreflang="en"><span>Open the database in English</span><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M4 12h16m-7-7 7 7-7 7"/></svg></a>
+<details class="about-mobile"><summary>About the database</summary><p>An unofficial BLEACH reference for characters, techniques, terminology and more, with links to the source material. It draws on Japanese manga transcriptions, subtitles for the original anime, <i>Thousand-Year Blood War</i> and <i>Memories of Nobody</i>, novels, databooks, KEY WORD cards and Kubo’s Klub Outside answers.</p>
+  
+  <p>AI helped prepare translations, notes and indexes. The database covers a wide range of material, but transcription, translation and interpretation errors are possible. Check the original when a detail is in dispute.</p></details>
 <details><summary>Source editions</summary><p>Manga volumes 1–75 in the catalog’s numbering, including bonus chapters.</p><p>Databooks: SOULs, KaraBuri+, MASKED, UNMASKED.</p><p>Novels: Spirits Are Forever With You I–II, The Death Save The Strawberry, WE DO knot ALWAYS LOVE YOU, THE HONEY DISH RHAPSODY, LETTERS FROM THE OTHER SIDE, Can’t Fear Your Own World I–III.</p></details></section>
 <section class="tile" lang="ja"><p>『BLEACH』の登場人物、技、用語などを出典とともに調べられる非公式データベースです。漫画の文字起こし、TVアニメ・千年血戦篇・劇場版『MEMORIES OF NOBODY』の字幕、小説、公式ガイドブック、KEY WORD、Klub Outsideでの久保先生の回答を参照しています。</p>
   
   <p>翻訳、注記、索引の作成にAIを活用しています。幅広い資料を収録していますが、文字起こしや訳、解釈に誤りが含まれる場合があります。気になる箇所は原典をご確認ください。</p>
 <a class="open-db" href="./catalog.html?lang=ja" hreflang="ja"><span>日本語版のデータベースを開く</span><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M4 12h16m-7-7 7 7-7 7"/></svg></a>
+<details class="about-mobile"><summary>データベースについて</summary><p>『BLEACH』の登場人物、技、用語などを出典とともに調べられる非公式データベースです。漫画の文字起こし、TVアニメ・千年血戦篇・劇場版『MEMORIES OF NOBODY』の字幕、小説、公式ガイドブック、KEY WORD、Klub Outsideでの久保先生の回答を参照しています。</p>
+  
+  <p>翻訳、注記、索引の作成にAIを活用しています。幅広い資料を収録していますが、文字起こしや訳、解釈に誤りが含まれる場合があります。気になる箇所は原典をご確認ください。</p></details>
 <details><summary>参照資料</summary><p>漫画1〜75巻（データベース上の区分）。番外編を含みます。</p><p>ガイドブック: SOULs, KaraBuri+, MASKED, UNMASKED.</p><p>小説: Spirits Are Forever With You I–II, The Death Save The Strawberry, WE DO knot ALWAYS LOVE YOU, THE HONEY DISH RHAPSODY, LETTERS FROM THE OTHER SIDE, Can’t Fear Your Own World I–III.</p></details></section></div></main></body></html>
