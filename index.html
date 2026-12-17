@@ -1,8 +1,54 @@
 <!doctype html>
 <html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>MangaLex · BLEACH</title><link rel="stylesheet" href="catalog-ui.css"></head>
-<body><main>
-<p class="eyebrow">MANGALEX / BLEACH</p>
-<h1>MangaLex</h1>
+<body><style>
+:root[data-tone=light]{color-scheme:light;--bg:#f7f7f5;--panel:#fff;--line:#d6d8dd;--fg:#17202b;--muted:#465263;--accent:#905017}
+:root[data-tone=dark]{color-scheme:dark}
+#mlbar{border-bottom:1px solid var(--line);background:var(--panel)}
+#mlbar nav{max-width:65rem;margin:auto;padding:1rem 1.15rem;display:flex;align-items:center;gap:.8rem;flex-wrap:wrap}
+#mlbar h1{margin:0 auto 0 0;display:flex;align-items:center;gap:.58rem;font-size:1.28rem;letter-spacing:-.04em}
+#mlbar h1 b{font-weight:900;letter-spacing:.025em}#mlbar h1 i{font-weight:500;color:var(--accent)}
+#mlbar .tools,#mlbar .actions,#mlbar .langs{display:flex;align-items:center;gap:.45rem}
+#mlbar .langs{padding:3px;background:var(--bg);border-radius:10px;border:1px solid var(--line);gap:0}
+#mlbar a,#mlbar button,#mlinfo button{display:inline-flex;align-items:center;justify-content:center;gap:.45rem;min-height:42px;padding:0 .82rem;cursor:pointer;font:600 .92rem/1.3 system-ui;border-radius:8px;white-space:nowrap;color:var(--fg);text-decoration:none;background:transparent;border:1px solid transparent}
+#mlbar a{font-size:.84rem;min-height:34px;padding:0 .65rem}
+#mlbar a[aria-current=true]{background:var(--panel);border-color:var(--line);color:var(--accent)}
+#mlbar #tone,#mlinfo button{border-color:var(--line);width:42px;padding:0}
+#mlbar #getdb{background:var(--accent);color:var(--bg)}
+#mlbar :is(a,button):hover,#mlinfo button:hover{border-color:var(--accent);color:var(--accent)}
+#mlbar #getdb:hover{filter:brightness(1.09)}
+#mlbar svg{width:19px;height:19px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+#mlinfo{width:min(36rem,92vw);padding:1.4rem;color:var(--fg);background:var(--panel);border:1px solid var(--line);border-radius:1rem}
+#mlinfo::backdrop{background:#090c12a8}#mlinfo h2{margin:.25rem 3rem 1rem 0}#mlinfo button{float:right;font-size:1.35rem}
+#mlinfo a{display:block;padding:.7rem 0;border-top:1px solid var(--line)}
+#mlbar+main{padding-top:1rem}
+@media(max-width:810px){#mlbar nav{padding:.85rem 1rem}#mlbar .actions{width:100%;justify-content:space-between}#mlbar .actions button{flex:1}#mlbar h1{font-size:1.12rem}#mlbar a{padding:0 .45rem}}
+@media(max-width:415px){#mlbar nav{padding:.75rem;gap:.6rem}#mlbar h1{gap:.32rem;font-size:1rem}#mlbar .actions button{font-size:.84rem;padding:0 .35rem}#mlbar a{padding:0 .31rem}#mlbar .tools{gap:.25rem}}
+@media(max-width:355px){#mlbar h1{width:100%}#mlbar .tools{width:100%;justify-content:space-between}}
+</style>
+<header id="mlbar"><nav aria-label="MangaLex">
+<h1><b>BLEACH</b><i>/</i>MangaLex</h1>
+<div class="tools"><div class="langs"><a href="./ru.html" lang="ru" hreflang="ru">RU</a><a href="./catalog.html?lang=en" lang="en" hreflang="en">EN</a><a href="./catalog.html?lang=ja" lang="ja" hreflang="ja">日本語</a></div>
+<button id="tone" type="button"></button></div>
+<div class="actions"><button type="button" id="about">О проекте</button>
+<button type="button" id="getdb"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12m-5-5 5 5 5-5M4 16v4h16v-4"/></svg><span>Скачать базу</span></button></div>
+</nav></header>
+<dialog id="mlinfo" aria-labelledby="mltitle"><form method="dialog"><button aria-label="Закрыть">×</button></form><h2 id="mltitle"></h2><div id="mlbody"></div></dialog>
+<script>
+(()=>{
+const $=s=>document.querySelector(s), root=document.documentElement;
+const save=(k,v)=>{try{localStorage.setItem('ml.'+k,v)}catch{}}, read=k=>{try{return localStorage.getItem('ml.'+k)}catch{}};
+const labels={ru:['О проекте','Скачать базу','Светлая тема','Тёмная тема','Закрыть','Записи базы с японскими фрагментами · TXT в архиве gzip. Полные тексты произведений в выгрузки не входят.'],en:['About','Download','Light theme','Dark theme','Close','Catalog entries with Japanese excerpts · gzip-compressed TXT. Full works are not included.'],ja:['このサイトについて','ダウンロード','ライトモード','ダークモード','閉じる','項目と日本語の抜粋を収録したTXT（gzip圧縮）。作品の全文は含みません。']};
+let words=labels.ru, tone=read('theme')==='light'?'light':'dark';
+function theme(){root.dataset.tone=tone;const dark=tone==='dark',b=$('#tone');b.title=words[dark?2:3];b.setAttribute('aria-label',b.title);b.innerHTML='<svg aria-hidden="true" viewBox="0 0 24 24">'+(dark?'<circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5"/>':'<path d="M21 13A9 9 0 0 1 11 3a9 9 0 1 0 10 10Z"/>')+'</svg>'}
+$('#tone').onclick=()=>{tone=tone==='dark'?'light':'dark';save('theme',tone);theme()};
+const links=[...document.querySelectorAll('#mlbar a')],dlg=$('#mlinfo'),box=$('#mlbody');
+function localize(){const l=links.find(a=>a.lang===read('language'))?.lang||'ru';words=labels[l];$('#mlbar').lang=dlg.lang=l;links.forEach(a=>a.setAttribute('aria-current',String(a.lang===l)));$('#about').textContent=words[0];$('#getdb span').textContent=words[1];$('#mlinfo button').setAttribute('aria-label',words[4]);theme()}
+links.forEach(a=>a.onclick=()=>{save('language',a.lang);localize()});window.addEventListener('pageshow',localize);localize();
+$('#about').onclick=()=>{$('#mltitle').textContent=words[0];box.replaceChildren(...[...document.querySelectorAll('.tile[lang="'+dlg.lang+'"] > :not(h2)')].map(n=>n.cloneNode(true)));dlg.showModal()};
+$('#getdb').onclick=()=>{$('#mltitle').textContent=words[1];box.textContent=words[5];for(const [label,file] of [['Русский + 日本語','JP-RU'],['English + 日本語','JP-EN'],['日本語','JP']]){const a=document.createElement('a');a.textContent=label;a.href='./exports/MangaLex-'+file+'-active.txt.gz';a.download='';box.append(a)}dlg.showModal()};
+dlg.onclick=e=>{if(e.target===dlg){const r=dlg.getBoundingClientRect();if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)dlg.close()}};
+})();
+</script><main>
 <p>Выбери язык базы · Choose a language · 言語を選択</p>
 <nav class="grid" aria-label="Языки / Languages / 言語">
  <section class="tile" lang="ru"><h2><a href="./ru.html" hreflang="ru">Русский</a></h2>
