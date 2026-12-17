@@ -61,6 +61,11 @@ window.mlLocalize=async d=>{
  const catalog=await new Response(new Blob([bytes]).stream().pipeThrough(new DecompressionStream('gzip'))).json();
  const map=new Map(catalog.items.map(x=>[x.id,x])),s=d.supplement;
  const get=(k,x)=>map.get(k+':'+x.id);
+ window.mlMultiplierFacetEvidence={
+  manga:new Map(d.multiplier_review.map(x=>[x.block_id,x.note])),
+  source:new Map(s.multiplier_records.map(([id,note])=>[id,note||s.multiplier_contexts[id]?.[1]||""])),
+  audit:new Map(s.research.filter(x=>x.v2?.multiplier).map(x=>[x.id,x.analysis||x.v2.limits||""]))
+ };
  const names=new Map();
  window.mlLookup=new Map();
  const normalize=x=>String(x).normalize('NFKC').toLowerCase().trim();
