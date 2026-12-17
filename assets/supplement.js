@@ -3,7 +3,7 @@
     "use strict";
     const data = D.supplement;
     const databooks = new Map([["databook_souls",data.databook],["databook_bootleg",data.bootleg],["databook_masked",data.masked],["databook_unmasked",data.unmasked]]);
-    const novels = new Map([["novel_safwy_1",data.safwy],["novel_safwy_2",data.safwy_2],["novel_dtsts",data.dtsts],["novel_wdkaly",data.wdkaly],["novel_hdr",data.hdr],["novel_cfyow1",data.cfyow1],["novel_cfyow2",data.cfyow2],["novel_cfyow3",data.cfyow3]]);
+    const novels = new Map([["novel_safwy_1",data.safwy],["novel_safwy_2",data.safwy_2],["novel_dtsts",data.dtsts],["novel_wdkaly",data.wdkaly],["novel_hdr",data.hdr],["novel_cfyow1",data.cfyow1],["novel_cfyow2",data.cfyow2],["novel_cfyow3",data.cfyow3],["novel_letters",data.letters]]);
     const books = new Map([...databooks,...novels]);
     const bookFor = row => books.get(data.types[row[1]][0]);
     const isBookPage = row => row?.[4] === "databook_page" || row?.[4] === "novel_page";
@@ -126,7 +126,7 @@
     }
 
     function sourcePosition(row) {
-        if(row[0].match(/^NV-(WDKALY|HDR|CFYOW1|CFYOW2|CFYOW3)-/))return "Стр. "+[row[5][0],row[5][7]].filter(Boolean).join("–")+(row[5][5]?" · фрагмент "+row[5][5]:"");
+        if(row[0].match(/^NV-(WDKALY|HDR|CFYOW1|CFYOW2|CFYOW3|LF)-/))return "Стр. "+[row[5][0],row[5][7]].filter(Boolean).join("–")+(row[5][5]?" · фрагмент "+row[5][5]:"");
         if (row[4] === "dot_episode") return "Серия " + row[5][1];
         if (row[0].startsWith("NV-DTSTS-")) return "PDF · стр. " + [row[5][0],row[5][7]].filter(Boolean).join("–");
         if (row[4].startsWith("novel_")) return "Том " + bookFor(row).volume + " · стр. " +
@@ -206,7 +206,7 @@
         if (!rawPage && (passages?.length || continuation)) {
             return '<h2>' + e(row[6]) + '</h2><p class="muted">' +
                 e(bookFor(row).title + " · " + sourcePosition(row)) + '</p>' +
-                (continuation && (book === data.dtsts || [data.wdkaly,data.hdr,data.cfyow1,data.cfyow2,data.cfyow3].includes(book)) ? '<article class="panel">' + quote(sources.get(continuation),true,true) + '</article>' :
+                (continuation && (book === data.dtsts || [data.wdkaly,data.hdr,data.cfyow1,data.cfyow2,data.cfyow3,data.letters].includes(book)) ? '<article class="panel">' + quote(sources.get(continuation),true,true) + '</article>' :
                     continuation ? '<p>' + sourceLink(continuation,"Начало фразы на предыдущей странице") + '</p>' : "") +
                 (passages || []).map(passage => '<article class="panel">' +
                     quote(passage,passage[5][2] !== "Фрагмент страницы",true) + '</article>').join("") +
@@ -591,7 +591,7 @@
         const editions = id === "novels" ? novels : databooks;
         const sourceRows = data.records.filter(row => row[0].startsWith(prefix) &&
             (!fullPages || editions.has(data.types[row[1]][0])));
-        const collection = fullPages ? sourceRows.filter(row=>isBookPage(row)&&(![data.wdkaly,data.hdr,data.cfyow1,data.cfyow2,data.cfyow3].includes(bookFor(row))||row[2]||row[3])) : sourceRows;
+        const collection = fullPages ? sourceRows.filter(row=>isBookPage(row)&&(![data.wdkaly,data.hdr,data.cfyow1,data.cfyow2,data.cfyow3,data.letters].includes(bookFor(row))||row[2]||row[3])) : sourceRows;
         const entriesByKey = fullPages ? new Map(sourceRows.map(row => [key(row[0]),row])) : null;
         const novelPassages = id === "novels" ? sourceRows.filter(row => isBookEntry(row) && row[5][6] !== "partial") : [];
         const seasons = id === "keyword_cards";
@@ -614,7 +614,7 @@
                 "Нет совпадений.";
             results.innerHTML = fullPages ? hits.map(row => {
                 const title = e(row[6]);
-                const topic = (row[4] === "novel_entry" || [data.wdkaly,data.hdr,data.cfyow1,data.cfyow2,data.cfyow3].includes(bookFor(row))) && row[5][6] !== "review" ?
+                const topic = (row[4] === "novel_entry" || [data.wdkaly,data.hdr,data.cfyow1,data.cfyow2,data.cfyow3,data.letters].includes(bookFor(row))) && row[5][6] !== "review" ?
                     (row[3] || row[2]).trim().slice(0,170) : row[6];
                 return '<a class="tile catalog-preview" data-source-ref="' + e(row[0]) +
                     '"' + entryAttributes("source",row[0]) + '><div class="term-ru" title="' + title + '">' +
@@ -757,7 +757,7 @@
         return items.length ? '<section class="audit-group"><h3>'+e(label)+' · '+formatted.format(items.length)+'</h3><div class="catalog">'+noteTiles(items)+'</div></section>':"";
     }
     const knotIndex=new Map();
-    const knotItems=data.research.filter(a=>["wdkaly_research","hdr_research","cfyow1_research","cfyow2_research","cfyow3_research"].includes(a.section));
+    const knotItems=data.research.filter(a=>["wdkaly_research","hdr_research","cfyow1_research","cfyow2_research","cfyow3_research","letters_research"].includes(a.section));
     for(const a of knotItems) for(const key of new Set([...a.profiles,...a.glossary_ids,...a.manga_technique_ids,...a.anime,...a.anime.flatMap(ref=>{
         const row=sources.get(ref);
         return [row[5][4],row[5][7]?row[5][4].slice(0,-3)+String(row[5][7]).padStart(3,"0"):null];
@@ -835,7 +835,7 @@
 
     function notePreviewSources(item) {
         if(item.v2)return item.v2.origin;
-        if(["wdkaly_research","hdr_research","cfyow1_research","cfyow2_research","cfyow3_research"].includes(item.section))return bookFor(sources.get(item.anime[0])).title+" · с. "+[...new Set(item.anime.map(ref=>{const z=sources.get(ref)[5];return [z[0],z[7]].filter(Boolean).join("–")}))].join(", ");
+        if(["wdkaly_research","hdr_research","cfyow1_research","cfyow2_research","cfyow3_research","letters_research"].includes(item.section))return bookFor(sources.get(item.anime[0])).title+" · с. "+[...new Set(item.anime.map(ref=>{const z=sources.get(ref)[5];return [z[0],z[7]].filter(Boolean).join("–")}))].join(", ");
         return [...new Set([...(item.manga.length ? ["Манга"] : []),...item.anime.map(ref => {
             const row = sources.get(ref);
             return [data.types[row[1]][1], sourcePosition(row)].filter(Boolean).join(" · ");
@@ -883,7 +883,10 @@
             '<button type="button" data-con="' + e(ref) + '">' + e(byCon.get(ref).title) + '</button>').join("");
         return '<h2>' + e(item.title) + '</h2><p class="sourceid">' + e(id) + '</p>' +
             (item.kind ? '<span class="chip">' + e(item.kind) + '</span>' : '') + '<p>' + e(item.analysis) + '</p>' +
-            auditInfo(item) + importedSceneInfo(item) +
+            (item.delta ? '<p class="muted">'+e(item.delta.status)+' · '+e(item.delta.sections.join(' · '))+'</p>' +
+ (item.delta.commentary?'<p><b>Контекст из аудита</b></p><p>'+e(item.delta.commentary)+'</p>':'')+
+ '<p class="muted">Полный диапазон в исходном TXT · '+item.delta.refs.map(ref=>'<a target="_blank" rel="noopener" href="#source='+encodeURIComponent(ref)+'">'+e(ref.split('-').pop())+'</a>').join(' · ')+'</p>' : '')+
+ auditInfo(item) + importedSceneInfo(item) +
             (terms ? '<div class="termrefs">' + terms + '</div>' : '') +
             (techniqueLinks || cardLinks ? '<div class="termrefs">' + techniqueLinks + cardLinks + '</div>' : '') +
             (citations.length ? '<h3>Манга</h3>' + citations.join("") : '') +
@@ -931,7 +934,7 @@
         [data.unmasked.page_blocks,"UNMASKED · блоки страниц"],
         [data.safwy.page_blocks,"SAFWY I · блоки страниц"],
         [data.safwy_2.page_blocks,"SAFWY II · блоки страниц"],
-        [data.dtsts.page_blocks,"The Death Save The Strawberry · страниц PDF"],[data.wdkaly.page_blocks,"WE DO knot ALWAYS LOVE YOU · страниц TXT"],[data.hdr.page_blocks,"THE HONEY DISH RHAPSODY · страниц TXT"],[data.cfyow1.page_blocks,"CFYOW I · страниц TXT"],[data.cfyow2.page_blocks,"CFYOW II · страниц TXT"],[data.cfyow3.page_blocks,"CFYOW III · страниц TXT"]
+        [data.dtsts.page_blocks,"The Death Save The Strawberry · страниц PDF"],[data.wdkaly.page_blocks,"WE DO knot ALWAYS LOVE YOU · страниц TXT"],[data.hdr.page_blocks,"THE HONEY DISH RHAPSODY · страниц TXT"],[data.cfyow1.page_blocks,"CFYOW I · страниц TXT"],[data.cfyow2.page_blocks,"CFYOW II · страниц TXT"],[data.letters.page_blocks,"Letters · страниц TXT"],[data.cfyow3.page_blocks,"CFYOW III · страниц TXT"]
     ];
     $("stats").innerHTML = stats.map(([value,label]) =>
         '<div class="stat"><b>' + formatted.format(value) + '</b><span>' + e(label) + '</span></div>').join("");
@@ -1012,7 +1015,7 @@
     }
     const noteMatches = (item, query) => {
         if(!query)return true;
-        const texts = [item.id,item.title,item.analysis,item.v2?.origin||"",item.v2?.speaker||"",...(item.profiles||[]).map(id=>characters.get(id).name),item.v2?.limits||"",...item.manga.map(ref=>manuscript.get(ref)?.ru||""),...item.anime.flatMap(ref => [ref,...sources.get(ref).slice(2,4)])];
+        const texts = [item.id,item.title,item.analysis,item.delta?.commentary||"",...(item.delta?.sections||[]),item.v2?.origin||"",item.v2?.speaker||"",...(item.profiles||[]).map(id=>characters.get(id).name),item.v2?.limits||"",...item.manga.map(ref=>manuscript.get(ref)?.ru||""),...item.anime.flatMap(ref => [ref,...sources.get(ref).slice(2,4)])];
         if (item.power_classification) texts.push(...item.power_classification.subjects,...item.power_classification.characters);
         return !query || matchQuality(texts,searchTerms(query));
     };
@@ -1069,7 +1072,7 @@
             '<section class="tech-scope"><h3>' + e(scope) + '</h3><div class="catalog">' +
             (schriftenOnly ? cards.sort((a,b) => (a.schrift ?? "z").localeCompare(b.schrift ?? "z")) : cards)
                 .map(card => card.html).join("") + '</div></section>').join("") || '<p class="empty">Нет совпадений.</p>';
-        const scopeItems=auditItems.filter(a=>a.v2.sections.includes("Техники")&&a.v2.status!=="ocr_gap"&&noteFromSources(a,selected)&&
+        const scopeItems=[...auditItems,...knotItems.filter(a=>a.delta&&a.manga_technique_ids.length)].filter(a=>(a.v2||a.delta).sections.includes("Техники")&&a.v2?.status!=="ocr_gap"&&noteFromSources(a,selected)&&
             allowsFacet("techvol",noteVolumes(a))&&
             (["techkind","techrace","techscope","techfamily"].every(key=>allowsFacet(key,[]))||
             a.manga_technique_ids.some(id=>{const t=byTech.get(id),c=t.classification;
@@ -1077,9 +1080,9 @@
             && noteMatches(a,query));
         if(scopeItems.length){
             $("techresults").querySelector(".empty")?.remove();
-            $("techresults").insertAdjacentHTML("beforeend",auditGroup(scopeItems,"Применения и условия · V2"));
+            $("techresults").insertAdjacentHTML("beforeend",auditGroup(scopeItems.filter(a=>a.delta),"Применения и условия в новеллах")+auditGroup(scopeItems.filter(a=>a.v2),"Применения и условия · V2"));
         }
-        $("techcount").textContent = "Найдено карточек: " + formatted.format(count);
+        $("techcount").textContent = "Найдено карточек: " + formatted.format(count+scopeItems.length);
     };
     mountSources("techniques",$("techniques").querySelector(".tools"),renderTechniqueCatalog);
     listenForFilters(["techrace","techscope","techfamily"],renderTechniqueCatalog);
@@ -1193,7 +1196,7 @@
         ["compare_novels","SAFWY I и другие источники"],
         ["safwy2_research","Сверка японского текста и перевода SAFWY II"],
         ["compare_safwy2","SAFWY II и другие источники"],
-        ["dtsts_research","The Death Save The Strawberry"],["wdkaly_research",data.wdkaly.title],["hdr_research",data.hdr.title],["cfyow1_research",data.cfyow1.title],["cfyow2_research",data.cfyow2.title],["cfyow3_research",data.cfyow3.title],
+        ["dtsts_research","The Death Save The Strawberry"],["wdkaly_research",data.wdkaly.title],["hdr_research",data.hdr.title],["cfyow1_research",data.cfyow1.title],["cfyow2_research",data.cfyow2.title],["cfyow3_research",data.cfyow3.title],["letters_research",data.letters.title],
         ["compare_dtsts","The Death Save The Strawberry и манга"],
         ["anime_dot_classic","Сцены старого аниме и фильма"],
         ["anime_dot_tybw","Сцены TYBW"],
@@ -1209,6 +1212,9 @@
         const selected = sectionSources.get("source_research").selected;
         const shown = [...notes.values()].filter(item => {
             if(!noteMatches(item,auditSearch.value.trim()))return false;
+            if(!item.delta&&deltaFilters.selected.size!==deltaLabels.size)return false;
+            if(item.delta&&!researchCategoryFilter.selected.has(item.section))return false;
+            if(item.delta&&!item.delta.sections.some(label=>deltaFilters.selected.has(label)))return false;
             if(item.v2)return item.v2.sections.some(label=>researchCategoryFilter.selected.has("v2_"+label))&&noteFromSources(item,selected);
             const category = researchCategories.has(item.section) ? item.section : "research";
             return researchCategoryFilter.selected.has(category) && noteFromSources(item,selected);
@@ -1221,6 +1227,9 @@
     const researchCategoryFilter = filterButtons(researchCategories,new Set(researchCategories.keys()),
         "Категории исследования",renderResearch,{expanded:true});
     $("research_filters").append(researchCategoryFilter.container);
+    const deltaLabels=new Map([...new Set(knotItems.flatMap(x=>x.delta?.sections||[]))].map(x=>[x,x]));
+    const deltaFilters=filterButtons(deltaLabels,new Set(deltaLabels.keys()),"Темы аудита новелл",renderResearch,{expanded:true});
+    $("research_filters").append(deltaFilters.container);
     mountSources("source_research",$("research_filters"),renderResearch);
     const auditData = data.subtitle_audit;
     const auditPanel = $("subtitle_audit_candidates");

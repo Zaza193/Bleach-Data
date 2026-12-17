@@ -1,7 +1,7 @@
 (() => {
     'use strict';
-    const parts=Array.from({length:8},(_,i)=>'data/part-0'+(i+1)+'.js?v=11');
-    const scripts=['assets/reader.js','assets/supplement.js?v=11'];
+    const parts=Array.from({length:8},(_,i)=>'data/part-0'+(i+1)+'.js?v=14');
+    const scripts=['assets/reader.js','assets/supplement.js?v=14'];
     const bar=document.getElementById('pages-status');
     const status=document.getElementById('pages-loading');
     const retry=document.getElementById('pages-retry');
@@ -72,11 +72,11 @@
       (async()=>{
         let index;
         if(location.protocol==='file:'){
-          await loadScript('data/glossary-local.js?v=11');
+          await loadScript('data/glossary-local.js?v=14');
           index=await decompress(new Blob([decodePart(window.localGlossaryGzip)]).stream());
           delete window.localGlossaryGzip;
         }else{
-          const response=await fetch('data/glossary-index-v1.json.gz?v=11');
+          const response=await fetch('data/glossary-index-v1.json.gz?v=14');
           if(!response.ok||!response.body)throw Error('Glossary index HTTP '+response.status);
           index=await decompress(response.body);
         }
