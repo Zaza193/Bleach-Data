@@ -75,15 +75,17 @@
 <button type="button" id="getdb"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12m-5-5 5 5 5-5M4 16v4h16v-4"/></svg><span><b lang="ru">Скачать базу</b> · <b lang="en">Download</b> · <b lang="ja">ダウンロード</b> <strong>ZIP</strong></span></button></div>
 </nav></header>
 <dialog id="mlinfo" aria-labelledby="mltitle"><form method="dialog"><button aria-label="Закрыть">×</button></form><h2 id="mltitle"></h2><div id="mlbody">
-<button type="button" id="full"><span lang="ru">Скачать полную базу сайта · JSON в ZIP</span><span lang="en">Download the full site database · JSON in ZIP</span><span lang="ja">サイトの全データをダウンロード · JSON（ZIP形式）</span></button>
+<small>Тексты источников · Source texts · 原文（JSON / ZIP）</small>
+<a download lang="ru" href="./exports/Bleach-Daten-JA-RU.zip">Русский · Японский оригинал и русский перевод</a>
+<small lang="ru">Без перевода — 1 115 записей. В них сохранён японский текст.</small>
+<a download lang="en" href="./exports/Bleach-Daten-JA.zip">English · Japanese originals only</a>
+<a download lang="ja" href="./exports/Bleach-Daten-JA.zip">日本語 · 日本語原文のみ</a>
+<hr>
+<button type="button" id="full"><span lang="ru">Вся база сайта на трёх языках · JSON в ZIP</span><span lang="en">Full site database in all three languages · JSON in ZIP</span><span lang="ja">サイトの全データ（3言語） · JSON（ZIP形式）</span></button>
 <small id="progress" role="status">RU + EN + JA · 67.3 MB</small>
 <p lang="ru">Данные сайта, каталоги и ссылки на фрагменты. Исходные архивы произведений не входят.</p>
 <p lang="en">Site data, catalogs and passage references. Original source archives are excluded.</p>
 <p lang="ja">サイトのデータ、目録、本文への参照を収録。原資料のアーカイブは含みません。</p>
-<small>Выборки · Selected entries · 抜粋（TXT / gzip）</small>
-<a download href="./exports/MangaLex-JP-RU-active.txt.gz">Русский + 日本語</a>
-<a download href="./exports/MangaLex-JP-EN-active.txt.gz">English + 日本語</a>
-<a download href="./exports/MangaLex-JP-active.txt.gz">日本語</a>
 </div></dialog>
 <script>
 (()=>{
@@ -110,7 +112,7 @@ if(!r.ok)throw Error();
 const data=await r.blob();if(data.size!==size)throw Error();buffers.push(data)
 }
 const url=URL.createObjectURL(new Blob(buffers,{type:'application/zip'})),a=document.createElement('a');
-a.href=url;a.download='MangaLex-RU-EN-JA-JSON.zip';a.click();setTimeout(()=>URL.revokeObjectURL(url),60000);msg.textContent='RU + EN + JA · 67.3 MB';
+a.href=url;a.download='Bleach-Daten-RU-EN-JA-JSON.zip';a.click();setTimeout(()=>URL.revokeObjectURL(url),60000);msg.textContent='RU + EN + JA · 67.3 MB';
 }catch{msg.textContent='Ошибка загрузки. Повторите попытку. / Download failed. Please retry. / ダウンロードに失敗しました。再試行してください。'}finally{full.disabled=false}};
 if(['localhost','127.0.0.1','[::1]'].includes(location.hostname))fetch('./data/catalog-local.json').then(r=>r.ok?r.json():null).then(m=>{if(m?.fullJapaneseCorpus){const u=new URL(m.fullJapaneseCorpus,location.href);if(u.origin!==location.origin)return;const a=document.createElement('a');a.download='';a.href=u.href;a.textContent='Японский корпус · Japanese corpus · 日本語原文（ZIP）';box.append(a)}}).catch(()=>{});
 dlg.onclick=e=>{if(e.target===dlg){const r=dlg.getBoundingClientRect();if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)dlg.close()}};
