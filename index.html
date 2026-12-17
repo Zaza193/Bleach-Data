@@ -20,52 +20,92 @@
 #mlinfo{width:min(36rem,92vw);padding:1.4rem;color:var(--fg);background:var(--panel);border:1px solid var(--line);border-radius:1rem}
 #mlinfo::backdrop{background:#090c12a8}#mlinfo h2{margin:.25rem 3rem 1rem 0}#mlinfo button{float:right;font-size:1.35rem}
 #mlinfo a{display:block;padding:.7rem 0;border-top:1px solid var(--line)}
-#mlbar+main{padding-top:1rem}
+#mlbar~main{padding-top:1rem}
 @media(max-width:810px){#mlbar nav{padding:.85rem 1rem}#mlbar .actions{width:100%;justify-content:space-between}#mlbar .actions button{flex:1}#mlbar h1{font-size:1.12rem}#mlbar a{padding:0 .45rem}}
 @media(max-width:415px){#mlbar nav{padding:.75rem;gap:.6rem}#mlbar h1{gap:.32rem;font-size:1rem}#mlbar .actions button{font-size:.84rem;padding:0 .35rem}#mlbar a{padding:0 .31rem}#mlbar .tools{gap:.25rem}}
 @media(max-width:355px){#mlbar h1{width:100%}#mlbar .tools{width:100%;justify-content:space-between}}
+#mlbar nav, #mlbar~main{max-width:92rem;padding:clamp(12px,1.6vw,24px) clamp(14px,3vw,48px)}
+#mlbar nav{padding-block:12px}
+#mlbar #getdb{white-space:normal;padding:.6rem .8rem;font-size:.86rem}
+#getdb b{font-weight:600}#getdb strong{font-size:.76rem;border:1px solid currentColor;padding:.04rem .25rem;border-radius:4px}
+#mlbar~main .grid{grid-template-columns:repeat(3,minmax(0,1fr));gap:clamp(.65rem,1.25vw,1.2rem)}
+.grid .tile{display:flex;flex-direction:column;padding:clamp(.85rem,1.45vw,1.45rem);font-size:clamp(.92rem,1.15vw,1.065rem);line-height:1.5;overflow-wrap:anywhere}
+.grid .tile p{margin:0 0 .85rem;max-width:none}
+.grid .tile>p:first-child{color:var(--fg)}
+.grid details{margin:auto 0 0;border-top:1px solid var(--line);padding-top:.65rem}
+.grid summary{font-weight:600}
+.grid details[open] summary{margin-bottom:.55rem}
+.grid details p{font-size:.93em;margin-bottom:.5rem}
+#mlinfo{max-height:90dvh}#mlinfo p{margin:.5rem 0;font-size:.91rem;color:var(--muted)}
+#mlinfo #full{float:none;width:100%;height:auto;display:grid;gap:.15rem;text-align:left;background:var(--accent);color:var(--bg);padding:.8rem;font-size:.96rem;justify-content:start}
+#mlinfo small{display:block;margin:.75rem 0}
+#mlinfo a{font-size:.95rem;padding:.45rem 0}
+@media(min-width:811px) and (max-width:950px){#mlbar nav{gap:.4rem;padding-inline:.7rem}#mlbar h1{font-size:1.05rem}#mlbar #getdb{font-size:.77rem}#mlbar a{padding:0 .4rem}}
+@media(max-height:780px) and (min-width:761px){.grid .tile{font-size:clamp(14px,1.15vw,16px);line-height:1.42;padding:14px}#mlbar~main{padding-block:12px}}
+@media(max-width:760px){#mlbar~main .grid{display:flex;overflow-x:auto;scroll-snap-type:x mandatory;align-items:start;padding-bottom:5px}
+.grid .tile{flex:0 0 94%;scroll-snap-align:start;line-height:1.42;font-size:clamp(14px,3.8vw,16px);padding:13px}
+.grid .tile:last-child{scroll-snap-align:end}
+#mlbar~main{padding:10px}
+#mlbar #getdb{font-size:.8rem;padding:.5rem .3rem}#mlbar #getdb svg{display:none}}
 </style>
 <header id="mlbar"><nav aria-label="MangaLex">
 <h1><b>BLEACH</b><i>/</i>MangaLex</h1>
 <div class="tools"><div class="langs"><a href="./ru.html" lang="ru" hreflang="ru">RU</a><a href="./catalog.html?lang=en" lang="en" hreflang="en">EN</a><a href="./catalog.html?lang=ja" lang="ja" hreflang="ja">日本語</a></div>
 <button id="tone" type="button"></button></div>
-<div class="actions"><button type="button" id="about">О проекте</button>
-<button type="button" id="getdb"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12m-5-5 5 5 5-5M4 16v4h16v-4"/></svg><span>Скачать базу</span></button></div>
+<div class="actions">
+<button type="button" id="getdb"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12m-5-5 5 5 5-5M4 16v4h16v-4"/></svg><span><b lang="ru">Скачать базу</b> · <b lang="en">Download</b> · <b lang="ja">ダウンロード</b> <strong>ZIP</strong></span></button></div>
 </nav></header>
-<dialog id="mlinfo" aria-labelledby="mltitle"><form method="dialog"><button aria-label="Закрыть">×</button></form><h2 id="mltitle"></h2><div id="mlbody"></div></dialog>
+<dialog id="mlinfo" aria-labelledby="mltitle"><form method="dialog"><button aria-label="Закрыть">×</button></form><h2 id="mltitle"></h2><div id="mlbody">
+<button type="button" id="full"><span lang="ru">Скачать полную базу сайта · JSON в ZIP</span><span lang="en">Download the full site database · JSON in ZIP</span><span lang="ja">サイトの全データをダウンロード · JSON（ZIP形式）</span></button>
+<small id="progress" role="status">RU + EN + JA · 63.4 MB</small>
+<p lang="ru">Данные сайта, каталоги и ссылки на фрагменты. Исходные архивы произведений не входят.</p>
+<p lang="en">Site data, catalogs and passage references. Original source archives are excluded.</p>
+<p lang="ja">サイトのデータ、目録、本文への参照を収録。原資料のアーカイブは含みません。</p>
+<small>Выборки · Selected entries · 抜粋（TXT / gzip）</small>
+<a download href="./exports/MangaLex-JP-RU-active.txt.gz">Русский + 日本語</a>
+<a download href="./exports/MangaLex-JP-EN-active.txt.gz">English + 日本語</a>
+<a download href="./exports/MangaLex-JP-active.txt.gz">日本語</a>
+</div></dialog>
 <script>
 (()=>{
 const $=s=>document.querySelector(s), root=document.documentElement;
 const save=(k,v)=>{try{localStorage.setItem('ml.'+k,v)}catch{}}, read=k=>{try{return localStorage.getItem('ml.'+k)}catch{}};
-const labels={ru:['О проекте','Скачать базу','Светлая тема','Тёмная тема','Закрыть','Записи базы с японскими фрагментами · TXT в архиве gzip. Полные тексты произведений в выгрузки не входят.'],en:['About','Download','Light theme','Dark theme','Close','Catalog entries with Japanese excerpts · gzip-compressed TXT. Full works are not included.'],ja:['このサイトについて','ダウンロード','ライトモード','ダークモード','閉じる','項目と日本語の抜粋を収録したTXT（gzip圧縮）。作品の全文は含みません。']};
+const labels={ru:['','Скачать базу','Светлая тема','Тёмная тема','Закрыть'],en:['','Download','Light theme','Dark theme','Close'],ja:['','ダウンロード','ライトモード','ダークモード','閉じる']};
 let words=labels.ru, tone=read('theme')==='light'?'light':'dark';
 function theme(){root.dataset.tone=tone;const dark=tone==='dark',b=$('#tone');b.title=words[dark?2:3];b.setAttribute('aria-label',b.title);b.innerHTML='<svg aria-hidden="true" viewBox="0 0 24 24">'+(dark?'<circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5"/>':'<path d="M21 13A9 9 0 0 1 11 3a9 9 0 1 0 10 10Z"/>')+'</svg>'}
 $('#tone').onclick=()=>{tone=tone==='dark'?'light':'dark';save('theme',tone);theme()};
 const links=[...document.querySelectorAll('#mlbar a')],dlg=$('#mlinfo'),box=$('#mlbody');
-function localize(){const l=links.find(a=>a.lang===read('language'))?.lang||'ru';words=labels[l];$('#mlbar').lang=dlg.lang=l;links.forEach(a=>a.setAttribute('aria-current',String(a.lang===l)));$('#about').textContent=words[0];$('#getdb span').textContent=words[1];$('#mlinfo button').setAttribute('aria-label',words[4]);theme()}
+function localize(){const l=links.find(a=>a.lang===read('language'))?.lang||'ru';words=labels[l];$('#mlbar').lang=dlg.lang=l;links.forEach(a=>a.setAttribute('aria-current',String(a.lang===l)));$('#mlinfo button').setAttribute('aria-label',words[4]);theme()}
 links.forEach(a=>a.onclick=()=>{save('language',a.lang);localize()});window.addEventListener('pageshow',localize);localize();
-$('#about').onclick=()=>{$('#mltitle').textContent=words[0];box.replaceChildren(...[...document.querySelectorAll('.tile[lang="'+dlg.lang+'"] > :not(h2)')].map(n=>n.cloneNode(true)));dlg.showModal()};
-$('#getdb').onclick=()=>{$('#mltitle').textContent=words[1];box.textContent=words[5];for(const [label,file] of [['Русский + 日本語','JP-RU'],['English + 日本語','JP-EN'],['日本語','JP']]){const a=document.createElement('a');a.textContent=label;a.href='./exports/MangaLex-'+file+'-active.txt.gz';a.download='';box.append(a)}dlg.showModal()};
+
+$('#getdb').onclick=()=>{$('#mltitle').textContent=words[1];dlg.showModal()};
+const full=$('#full'), msg=$('#progress');
+full.onclick=async()=>{
+full.disabled=true;
+try{
+const parts=[["database-89be9244e8-0.bin", 18000000], ["database-89be9244e8-1.bin", 18000000], ["database-89be9244e8-2.bin", 18000000], ["database-89be9244e8-3.bin", 9361869]], buffers=[];
+for(const [file,size] of parts){
+msg.textContent='ZIP · '+(buffers.length+1)+' / '+parts.length;
+const r=await fetch('./exports/'+file);
+if(!r.ok)throw Error();
+const data=await r.blob();if(data.size!==size)throw Error();buffers.push(data)
+}
+const url=URL.createObjectURL(new Blob(buffers,{type:'application/zip'})),a=document.createElement('a');
+a.href=url;a.download='MangaLex-RU-EN-JA-JSON.zip';a.click();setTimeout(()=>URL.revokeObjectURL(url),60000);msg.textContent='RU + EN + JA · 63.4 MB';
+}catch{msg.textContent='Ошибка загрузки. Повторите попытку. / Download failed. Please retry. / ダウンロードに失敗しました。再試行してください。'}finally{full.disabled=false}};
+if(['localhost','127.0.0.1','[::1]'].includes(location.hostname))fetch('./data/catalog-local.json').then(r=>r.ok?r.json():null).then(m=>{if(m?.fullJapaneseCorpus){const u=new URL(m.fullJapaneseCorpus,location.href);if(u.origin!==location.origin)return;const a=document.createElement('a');a.download='';a.href=u.href;a.textContent='Японский корпус · Japanese corpus · 日本語原文（ZIP）';box.append(a)}}).catch(()=>{});
 dlg.onclick=e=>{if(e.target===dlg){const r=dlg.getBoundingClientRect();if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)dlg.close()}};
 })();
-</script><main>
-<p>Выбери язык базы · Choose a language · 言語を選択</p>
-<nav class="grid" aria-label="Языки / Languages / 言語">
- <section class="tile" lang="ru"><h2><a href="./ru.html" hreflang="ru">Русский</a></h2>
-  <p>Неофициальная база по BLEACH: персонажи, техники, термины и другие сведения со ссылками на источники. В основе — японский текст манги, субтитры оригинального аниме, «Тысячелетней кровавой войны» и фильма <i>Memories of Nobody</i>, новеллы, датабуки, карточки KEY WORD и ответы Кубо из Klub Outside.</p>
-  <details><summary>Использованные издания</summary><p>Тома 1–75 в разметке базы, включая дополнительные главы.</p><p>Датабуки: SOULs, KaraBuri+, MASKED, UNMASKED.</p><p>Новеллы: Spirits Are Forever With You I–II, The Death Save The Strawberry, WE DO knot ALWAYS LOVE YOU, THE HONEY DISH RHAPSODY, LETTERS FROM THE OTHER SIDE, Can’t Fear Your Own World I–III.</p></details>
+</script><main><div class="grid">
+<section class="tile" lang="ru"><p>Неофициальная база по BLEACH: персонажи, техники, термины и другие сведения со ссылками на источники. В основе — японский текст манги, субтитры оригинального аниме, «Тысячелетней кровавой войны» и фильма <i>Memories of Nobody</i>, новеллы, датабуки, карточки KEY WORD и ответы Кубо из Klub Outside.</p>
+  
   <p>При подготовке переводов, заметок и указателей использовался ИИ. База охватывает много материалов, но при распознавании текста, переводе и разборе контекста возможны ошибки. В спорных случаях сверяйся с оригиналом.</p>
- </section>
- <section class="tile" lang="en"><h2><a href="./catalog.html?lang=en" hreflang="en">English</a></h2>
-  <p>An unofficial BLEACH reference for characters, techniques, terminology and more, with links to the source material. It draws on Japanese manga transcriptions, subtitles for the original anime, <i>Thousand-Year Blood War</i> and <i>Memories of Nobody</i>, novels, databooks, KEY WORD cards and Kubo’s Klub Outside answers.</p>
-  <details><summary>Source editions</summary><p>Manga volumes 1–75 in the catalog’s numbering, including bonus chapters.</p><p>Databooks: SOULs, KaraBuri+, MASKED, UNMASKED.</p><p>Novels: Spirits Are Forever With You I–II, The Death Save The Strawberry, WE DO knot ALWAYS LOVE YOU, THE HONEY DISH RHAPSODY, LETTERS FROM THE OTHER SIDE, Can’t Fear Your Own World I–III.</p></details>
+<details><summary>Использованные издания</summary><p>Тома 1–75 в разметке базы, включая дополнительные главы.</p><p>Датабуки: SOULs, KaraBuri+, MASKED, UNMASKED.</p><p>Новеллы: Spirits Are Forever With You I–II, The Death Save The Strawberry, WE DO knot ALWAYS LOVE YOU, THE HONEY DISH RHAPSODY, LETTERS FROM THE OTHER SIDE, Can’t Fear Your Own World I–III.</p></details></section>
+<section class="tile" lang="en"><p>An unofficial BLEACH reference for characters, techniques, terminology and more, with links to the source material. It draws on Japanese manga transcriptions, subtitles for the original anime, <i>Thousand-Year Blood War</i> and <i>Memories of Nobody</i>, novels, databooks, KEY WORD cards and Kubo’s Klub Outside answers.</p>
+  
   <p>AI helped prepare translations, notes and indexes. The database covers a wide range of material, but transcription, translation and interpretation errors are possible. Check the original when a detail is in dispute.</p>
- </section>
- <section class="tile" lang="ja"><h2><a href="./catalog.html?lang=ja" hreflang="ja">日本語</a></h2>
-  <p>『BLEACH』の登場人物、技、用語などを出典とともに調べられる非公式データベースです。漫画の文字起こし、TVアニメ・千年血戦篇・劇場版『MEMORIES OF NOBODY』の字幕、小説、公式ガイドブック、KEY WORD、Klub Outsideでの久保先生の回答を参照しています。</p>
-  <details><summary>参照資料</summary><p>漫画1〜75巻（データベース上の区分）。番外編を含みます。</p><p>ガイドブック: SOULs, KaraBuri+, MASKED, UNMASKED.</p><p>小説: Spirits Are Forever With You I–II, The Death Save The Strawberry, WE DO knot ALWAYS LOVE YOU, THE HONEY DISH RHAPSODY, LETTERS FROM THE OTHER SIDE, Can’t Fear Your Own World I–III.</p></details>
+<details><summary>Source editions</summary><p>Manga volumes 1–75 in the catalog’s numbering, including bonus chapters.</p><p>Databooks: SOULs, KaraBuri+, MASKED, UNMASKED.</p><p>Novels: Spirits Are Forever With You I–II, The Death Save The Strawberry, WE DO knot ALWAYS LOVE YOU, THE HONEY DISH RHAPSODY, LETTERS FROM THE OTHER SIDE, Can’t Fear Your Own World I–III.</p></details></section>
+<section class="tile" lang="ja"><p>『BLEACH』の登場人物、技、用語などを出典とともに調べられる非公式データベースです。漫画の文字起こし、TVアニメ・千年血戦篇・劇場版『MEMORIES OF NOBODY』の字幕、小説、公式ガイドブック、KEY WORD、Klub Outsideでの久保先生の回答を参照しています。</p>
+  
   <p>翻訳、注記、索引の作成にAIを活用しています。幅広い資料を収録していますが、文字起こしや訳、解釈に誤りが含まれる場合があります。気になる箇所は原典をご確認ください。</p>
- </section>
-</nav>
-<section id="downloads"><h2>Скачать / Downloads / ダウンロード</h2><ul id="export-list"></ul><div id="corpus"></div></section>
-</main><script src="catalog-ui.js" defer></script></body></html>
+<details><summary>参照資料</summary><p>漫画1〜75巻（データベース上の区分）。番外編を含みます。</p><p>ガイドブック: SOULs, KaraBuri+, MASKED, UNMASKED.</p><p>小説: Spirits Are Forever With You I–II, The Death Save The Strawberry, WE DO knot ALWAYS LOVE YOU, THE HONEY DISH RHAPSODY, LETTERS FROM THE OTHER SIDE, Can’t Fear Your Own World I–III.</p></details></section></div></main></body></html>
