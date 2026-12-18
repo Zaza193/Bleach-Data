@@ -1,6 +1,6 @@
 (() => {
     'use strict';
-const version="1c7d7210676626h",bundles={"en": ["data/evidence-en-0.js", "data/evidence-en-1.js", "data/evidence-en-2.js", "data/evidence-en-3.js"], "ja": ["data/evidence-ja-0.js", "data/evidence-ja-1.js", "data/evidence-ja-2.js", "data/evidence-ja-3.js"]};
+const version="93789ebbbb93cbe",bundles={"en": ["data/evidence-en-0.js", "data/evidence-en-1.js", "data/evidence-en-2.js", "data/evidence-en-3.js"], "ja": ["data/evidence-ja-0.js", "data/evidence-ja-1.js", "data/evidence-ja-2.js", "data/evidence-ja-3.js"]};
 
     async function prepareCache(){
       if(!navigator.serviceWorker||location.protocol==="file:")return;
@@ -57,12 +57,13 @@ const version="1c7d7210676626h",bundles={"en": ["data/evidence-en-0.js", "data/e
         await prepareCache();
         const language=window.mlLang;
         window.mlPacked=[];
-        const extras=language==="ru"?[]:["data/local-"+language+".js",...bundles[language]];
+        const extras=language==="ru"?[]:["data/local-"+language+".js",...bundles[language],...(language==="en"?["assets/source-en.js","data/source-en-data.js"]:[])];
         await Promise.all([...parts,...extras].map(loadScript));
         const chunks=parts.map((_,i)=>decodePart(window.mangaLexChunks[i]));
         delete window.mangaLexChunks;
         window.mangaLexData=await decompress(new Blob(chunks).stream());
         await window.mlLocalize(window.mangaLexData);
+        if(language==="en")await window.mlApplySourceEn(window.mangaLexData,window.mangaLexData.revision18);
         const glossarySources=window.quickGlossary.stop();
         for(const script of scripts) await loadScript(script);
         if(glossarySources) window.restoreGlossarySources(glossarySources);

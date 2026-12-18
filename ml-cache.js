@@ -1,4 +1,4 @@
-const version="1c7d7210676626h",base=self.registration.scope,prefix="ml-"+base+"-",name=prefix+version;
+const version="93789ebbbb93cbe",base=self.registration.scope,prefix="ml-"+base+"-",name=prefix+version;
 self.addEventListener("install",e=>e.waitUntil(self.skipWaiting()));
 self.addEventListener("activate",e=>e.waitUntil((async()=>{
  await self.clients.claim();

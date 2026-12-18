@@ -258,7 +258,18 @@
     function quote(row, showTitle = true, link = false) {
         const [ref, type, ja, ru, status,, title] = row;
         const episode = episodeLabel(row);
-        const origin = data.subtitle_translation_origins[ref];
+        if(window.mlLang==="en"){
+   const label=window.mlSourceEn.text(ref,ja);
+   const cite=link?sourceLink(ref,ref):e(ref);
+   const parent=(!ja&&row[5]?.[4]&&sources.has(row[5][4]))?sourceLink(row[5][4],"Full Japanese page"):"";
+   return '<div class="context'+(bookFor(row)?" book-context":"")+'">'+
+    (showTitle&&title?'<h4 class="source-title">'+e(title)+'</h4>':'')+
+    '<div class="sourceid">'+cite+'</div><span class="chip">'+e(data.types[type][1])+'</span>'+
+    (episode?'<span class="chip">'+e(episode)+'</span>':'')+
+    '<p class="muted">'+e(locate(row))+'</p>'+(ja?'<div class="jp" lang="ja">'+e(ja)+'</div>':'')+
+    '<div class="ru" lang="en">'+e(label)+'</div>'+parent+'</div>';
+  }
+  const origin = data.subtitle_translation_origins[ref];
         const subtitleImport = status === "dot_subtitle_translation" ? data.tracks[row[5][0]].translation_import : null;
         const book = bookFor(row);
         const bookNotes = book ? row[5][3].map(message => '<p class="muted">' + e(message) + '</p>').join("") : "";
@@ -293,7 +304,7 @@
             const position = sourcePosition(row);
             if (compact) return '<a class="tile catalog-preview" data-source-ref="' + e(ref) + '"' +
                 entryAttributes("source",ref) + '><div class="term-ru">' + e(title || ref) +
-                '</div><div class="preview-description">' + e(previewDescription((window.mlLang||'ru')==='ru'?ru||ja:ja||ru)) +
+                '</div><div class="preview-description">' + e(previewDescription((window.mlLang||'ru')!=='ja'?ru||ja:ja||ru)) +
                 '</div><div class="preview-source">' + e([data.types[type][1],position].filter(Boolean).join(" · ")) + '</div></a>';
             return '<a class="tile power-tile" data-source-ref="' + e(ref) + '"' + entryAttributes("source",ref) + '>' +
                 '<div class="power-sub">' + e(ref) + '</div>' +
@@ -874,7 +885,7 @@
             results.innerHTML = fullPages ? hits.map(row => {
                 const title = e(row[6]);
                 const topic = (row[4] === "novel_entry" || [data.wdkaly,data.hdr,data.cfyow1,data.cfyow2,data.cfyow3,data.letters].includes(bookFor(row))) && row[5][6] !== "review" ?
-                    ((window.mlLang||'ru')==='ru'?row[3]||row[2]:row[2]||row[3]).trim().slice(0,170) : row[6];
+                    ((window.mlLang||'ru')!=='ja'?row[3]||row[2]:row[2]||row[3]).trim().slice(0,170) : row[6];
                 return '<a class="tile catalog-preview" data-source-ref="' + e(row[0]) +
                     '"' + entryAttributes("source",row[0]) + '><div class="term-ru" title="' + title + '">' +
                     e(topic) + '</div><div class="preview-source">' +
@@ -1636,7 +1647,7 @@
             if ((!row || !selected.has(sourceCategory(row[1]))) && (!line || !selected.has("manga")))return "";
             const href=line?'#'+e(ref):entryAddress("source",ref);
             return '<article class="panel"><div class="jp" lang="ja">'+e(ex.ja)+'</div><div class="ru">'+e(ex.ru)+'</div>'+
-                '<p class="muted">'+e(ex.claim || "")+'</p><a href="'+e(href)+'" target="_blank" rel="noopener">Открыть контекст · '+e(ref)+'</a></article>';
+                '<p class="muted">'+e(window.mlLang==='en'?'':ex.claim||'')+'</p><a href="'+e(href)+'" target="_blank" rel="noopener">Открыть контекст · '+e(ref)+'</a></article>';
         }).join('');
         slot.innerHTML = '<h3>'+e(item.title[window.mlLang||"ru"])+'</h3><p>'+e(item.summary[window.mlLang||"ru"])+'</p><div class="termrefs">'+labels+'</div>'+
             (quotes?'<details><summary>Цитаты из выбранных источников</summary>'+quotes+'</details>':'');
@@ -2055,7 +2066,7 @@
     "文脈付きの解説を開く"
   ],
   "Японский оригинал и перевод": [
-    "Japanese original and Russian translation",
+    "Japanese original and English translation",
     "日本語原文とロシア語訳"
   ],
   "Нет совпадений.": [
@@ -2237,7 +2248,7 @@
         return '<article class="panel"><p class="muted">'+e(title)+' · '+e(link.relation==="contextual"?"Связанный контекст":"Прямое упоминание")+'</p>'+
             ((link.reason&&link.relation==="contextual"&&r18Language()==="ru")?'<p>'+e(link.reason)+'</p>':'')+
             lines.map(ex=>(ex.ja?'<div class="jp" lang="ja">'+e(ex.ja)+'</div>':'')+(ex.ru?'<div class="ru">'+e(ex.ru)+'</div>':'')).join("")+
-            '<a href="'+e(href)+'" target="_blank" rel="noopener">'+e(lines.some(ex=>ex.ru)?"Открыть контекст":({ru:"Перевод в полном фрагменте",en:"Russian translation in full passage",ja:"全文にロシア語訳あり"}[window.mlLang||"ru"]))+' · '+e(link.source_ref)+'</a></article>';
+            '<a href="'+e(href)+'" target="_blank" rel="noopener">'+e(lines.some(ex=>ex.ru)?"Открыть контекст":({ru:"Перевод в полном фрагменте",en:"Open source context",ja:"全文にロシア語訳あり"}[window.mlLang||"ru"]))+' · '+e(link.source_ref)+'</a></article>';
     }
     function extraSourceContext(link) {
         const source=sources.get(link.source_ref);
