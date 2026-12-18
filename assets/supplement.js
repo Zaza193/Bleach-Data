@@ -258,7 +258,17 @@
     function quote(row, showTitle = true, link = false) {
         const [ref, type, ja, ru, status,, title] = row;
         const episode = episodeLabel(row);
-        if(window.mlLang==="en"){
+        if(window.mlLang==="ja" && ja){
+   const cite=link?sourceLink(ref,ref):e(ref);
+   const name=title&&!/[А-Яа-яЁё]/u.test(title)?title:'';
+   return '<div class="context'+(bookFor(row)?" book-context":"")+'">'+
+    (showTitle&&name?'<h4 class="source-title">'+e(name)+'</h4>':'')+
+    '<div class="sourceid">'+cite+'</div><span class="chip">'+e(data.types[type][1])+'</span>'+
+    (episode?'<span class="chip">'+e(episode)+'</span>':'')+
+    '<p class="muted">'+e(locate(row).split(' · ').filter(part=>!/[А-Яа-яЁё]/u.test(part)).join(' · '))+'</p>'+
+    '<div class="jp" lang="ja">'+e(ja)+'</div></div>';
+  }
+  if(window.mlLang==="en"){
    const label=window.mlSourceEn.text(ref,ja);
    const cite=link?sourceLink(ref,ref):e(ref);
    const parent=(!ja&&row[5]?.[4]&&sources.has(row[5][4]))?sourceLink(row[5][4],"Full Japanese page"):"";
