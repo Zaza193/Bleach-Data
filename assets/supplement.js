@@ -874,7 +874,7 @@
                 (id === "novels" && sources.get(data.dtsts.aliases?.[input.value.trim().toUpperCase()]));
             const candidates = exactBookEntry ? [exactBookEntry] :
                 query.search && novelPassages.length ? novelPassages : collection;
-            const hits = uniqueSources(candidates.filter(row =>
+            const letters=seasons?window.bdLetters(id,collection,renderCollection):null;const hits = uniqueSources(candidates.filter(row => (!letters||letters.matches(row))&&
                 (!selected || selected.has("*") || selected.has(scopeOf(row))) &&
                 (!query.search || exactBookEntry || matchQuality([row[0],row[2],row[3],row[6],
                     fullPages ? row[5][2] : null,fullPages ? sourcePosition(row) : null,
@@ -1001,7 +1001,7 @@
     function renderCharacters() {
         const query = key(characterQuery.value);
         const selected = characterFilters.selected;
-        const matches = D.characters.filter(character => character.factions.some(affiliation => selected.has(affiliation.id)) &&
+        const letters=window.bdLetters("characters",D.characters,renderCharacters); const matches = D.characters.filter(character => letters.matches(character) && character.factions.some(affiliation => selected.has(affiliation.id)) &&
             (!query || [character.name,character.ja,...character.aliases].some(value => key(value).includes(query))));
         $("character_count").textContent = "Найдено персонажей: " + formatted.format(matches.length);
         $("character_results").innerHTML = matches.map(character => '<a class="tile catalog-preview" href="' +
@@ -1322,9 +1322,9 @@
         const selected = sectionSources.get("terms").selected;
         const query = n($("termq").value.trim());
         const sort = $("sort").value;
-        const matches = [];
+        const letters=window.bdLetters("terms",D.terms,window.renderGlossary); const matches = [];
         for (const [index,term] of D.terms.entries()) {
-            if (query && !glossarySearch.get(term.id).includes(query)) continue;
+            if(!letters.matches(term))continue; if (query && !glossarySearch.get(term.id).includes(query)) continue;
             const labels = [...termSources[index]].filter(source => selected.has(source)).map(source => sourceOptions.get(source));
             if (!labels.length && !termSources[index].size && selected.size === sourceOptions.size) {
                 labels.push("Источник уточняется");
@@ -1662,6 +1662,7 @@
 
     const syncTechniqueButtonsR18 = window.mountTechniqueButtonsR18?.($("techcategory"),$("techniques").querySelector(".tools"));
     window.renderTechniqueCatalog = function () {
+        const letters=window.bdLetters("techniques",D.techniques.filter(x=>!x.catalog_hidden),renderTechniqueCatalog);
         syncTechniqueButtonsR18?.();
         const selected = sectionSources.get("techniques").selected;
         const query = n($("techq").value.trim());
@@ -1677,7 +1678,7 @@
             const meta = techniqueCatalogMetadata.get(tech.id);
             index++;
             if (key && !meta.groups.includes(key)) continue;
-            if (tech.catalog_hidden ||
+            if (!letters.matches(tech) || tech.catalog_hidden ||
                 query && !n([tech.ja,tech.reading,tech.reading_ru,tech.fandom_ru,tech.ru,
                     tech.description,tech.kind,schrift ? "Шрифт " + schrift : "",...families].join(" ")).includes(query)) continue;
             if (!allowsFacet("techkind",[tech.ja || tech.named ? "named" : "unnamed"]) ||
@@ -1705,7 +1706,7 @@
             ((!key && ["techkind","techrace","techscope","techfamily"].every(id=>allowsFacet(id,[])))||
             a.manga_technique_ids.some(id=>{const t=byTech.get(id),c=t?.classification;
                 return !!c&&!t.catalog_hidden&&(!key||techniqueCatalogMetadata.get(id)?.groups.includes(key))&&allowsFacet("techkind",[t.ja||t.named?"named":"unnamed"])&&allowsFacet("techrace",c.races)&&allowsFacet("techscope",[c.scope])&&allowsFacet("techfamily",c.families)}))
-            && noteMatches(a,query));
+            && (!letters.active||a.manga_technique_ids?.some(id=>letters.matches(byTech.get(id)))) && noteMatches(a,query));
         if(scopeItems.length){
             $("techresults").querySelector(".empty")?.remove();
             $("techresults").insertAdjacentHTML("beforeend",auditGroup(scopeItems.filter(a=>a.delta),"Применения и условия в новеллах")+auditGroup(scopeItems.filter(a=>a.v2),"Применения и условия из других источников"));

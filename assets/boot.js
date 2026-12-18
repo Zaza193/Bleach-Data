@@ -1,6 +1,6 @@
 (() => {
     'use strict';
-const version="82fac1a70faf260",bundles={"en": ["data/evidence-en-0.js", "data/evidence-en-1.js", "data/evidence-en-2.js", "data/evidence-en-3.js"], "ja": ["data/evidence-ja-0.js", "data/evidence-ja-1.js", "data/evidence-ja-2.js", "data/evidence-ja-3.js"]};
+const version="1abd803d18de77a",bundles={"en": ["data/evidence-en-0.js", "data/evidence-en-1.js", "data/evidence-en-2.js", "data/evidence-en-3.js"], "ja": ["data/evidence-ja-0.js", "data/evidence-ja-1.js", "data/evidence-ja-2.js", "data/evidence-ja-3.js"]};
 
     async function prepareCache(){
       if(!navigator.serviceWorker||location.protocol==="file:")return;
@@ -138,7 +138,7 @@ const version="82fac1a70faf260",bundles={"en": ["data/evidence-en-0.js", "data/e
  document.addEventListener('keydown',e=>{if(e.key==='Escape'&&document.body.classList.contains('bd-open'))show(false)})
  document.addEventListener('click',e=>{if(e.target.closest('#section-nav [data-tab]')){show(false,false);window.scrollTo(0,0)}},true)
  let start=mq.matches&&!location.hash&&!new URLSearchParams(location.search).has('record')
- try{if(sessionStorage.getItem('bd-intro'))start=false;else if(start)sessionStorage.setItem('bd-intro','1')}catch{}
+ start=start&&(performance.getEntriesByType('navigation')[0]?.type||'navigate')==='navigate'
  show(start,false)
  const filters=tr('Фильтры','Filters','絞り込み')
  function enhance(sec){
@@ -168,17 +168,35 @@ const version="82fac1a70faf260",bundles={"en": ["data/evidence-en-0.js", "data/e
    const update=()=>{
     const active=[...panel.children].slice(1).filter(group=>{
      let all=group.querySelectorAll('[aria-pressed]'),yes=group.querySelectorAll('[aria-pressed=true]')
-     if(group.tagName==="SELECT")return group.selectedIndex>0;if(group.id.endsWith("_choices")||group.id==="tech-category-buttons")return yes.length&&yes[0]!==all[0];return all.length&&yes.length!==all.length&&!(group.matches('details')&&yes.length===1&&yes[0]===all[0]&&group.querySelectorAll('button').length===all.length)
+     if(group.classList.contains('bd-select'))return yes[0]!==all[0];if(group.id.endsWith("_choices")||group.id==="tech-category-buttons")return yes.length&&yes[0]!==all[0];return all.length&&yes.length!==all.length&&!(group.matches('.bd-group')&&yes.length===1&&yes[0]===all[0]&&group.querySelectorAll('button').length===all.length)
     })
     btn.lastChild.textContent=filters+(active.length?' · '+active.length:'')
-    btn.title=active.map(n=>n.querySelector('summary,legend')?.textContent||n.id).join(' · ')
+    btn.title=active.map(n=>n.querySelector('.bd-title,legend')?.textContent||n.id).join(' · ')
    }
    panel.addEventListener('change',update);new MutationObserver(update).observe(panel,{childList:true,subtree:true,attributes:true,attributeFilter:['aria-pressed']})
   }
-  for(const n of nodes){
-   if(n.matches('fieldset.source-filters')&&n.querySelectorAll('button').length>10){
-    const group=make('details','bd-options');group.append(make('summary','',n.querySelector('legend')?.textContent||filters),n);panel.append(group)
-   }else panel.append(n)
+  for(const n of nodes)panel.append(n)
+  for(const details of panel.querySelectorAll('details.filter-group')){
+   const group=make('div','bd-group')
+   const content=details.querySelector('.filter-panel')
+   group.append(make('strong','bd-title',content.querySelector('[role=group]').getAttribute('aria-label')),content)
+   details.replaceWith(group)
+  }
+  for(const select of panel.querySelectorAll('select:not([hidden])')){
+   const group=make('div','bd-group bd-select'),choices=make('div','tools')
+   const label=select.closest('label')
+   group.append(make('strong','bd-title',select.getAttribute('aria-label')||label?.firstChild?.textContent||filters),choices)
+   ;(label||select).before(group)
+   select.hidden=true
+   if(label)label.hidden=true
+   const refresh=()=>Array.from(choices.children).forEach((b,i)=>b.setAttribute('aria-pressed',String(i===select.selectedIndex)))
+   for(const option of select.options){
+    const b=make('button','smallbtn',option.textContent)
+    b.disabled=option.disabled
+    b.onclick=()=>{select.selectedIndex=option.index;select.dispatchEvent(new Event('change',{bubbles:true}));refresh()}
+    choices.append(b)
+   }
+   select.addEventListener('change',refresh);refresh()
   }
  }
  const watch=()=>main.querySelectorAll(':scope > section:not(.hidden)').forEach(enhance)
@@ -188,3 +206,50 @@ const version="82fac1a70faf260",bundles={"en": ["data/evidence-en-0.js", "data/e
  watch();document.documentElement.classList.add('bd')
 })()
 
+
+// Daten letters
+;(()=>{
+ const lang=document.documentElement.lang,ja=lang==='ja',ru=lang==='ru'
+ const chars='朽木白哉:かは 志波岩鷲:さか 市丸ギン:あか 山本元柳斎重國:やかさ 浮竹十四郎:あさ 兕丹坊:さ 花刈ジン太:はさ 一貫坂慈楼坊:あさ 車谷善之助:かさ ドン・観音寺:たか 斬月:さ 吉良イヅル:かあ 斑目一角:まあ 虎徹勇音:かあ 黒崎一心:かあ 黒崎一護:かあ 四楓院夜一:さや 志波海燕:さか 東仙要:たか 黒崎夏梨:か 痣城剣八:あか 更木剣八:さか 刳屋敷剣八:か 浦原喜助:あか 虎徹清音:か 志波空鶴:さか 六車拳西:まか 愛川羅武:あら 矢胴丸リサ:やら 大前田希千代:あま 黒崎真咲:かま 久南白:かま 涅マユリ:かま 雛森桃:はま 伊勢七緒:あな 涅ネム:かな 井上織姫:あ 松本乱菊:まら 阿散井恋次:あら 鳳橋楼十郎:あら 朽木ルキア:から 卯ノ花烈:あら 石田竜弦:あら 狛村左陣:かさ 砕蜂:さ 石田宗弦:あさ 藍染惣右介:あさ 小椿仙太郎:かさ 有沢竜貴:あた 円乗寺辰房:あた 日番谷冬獅郎:はた 握菱鉄裁:た 射場鉄左衛門:あた 雀部長次郎:さた 紬屋雨:たあ 石田雨竜:あ 山田花太郎:やは 荻堂春信:あは 有昭田鉢玄:あは 猿柿ひよ里:さは 平子真子:はさ 京楽春水:かさ 檜佐木修兵:はさ 黒崎遊子:かや 綾瀬川弓親:あや 伊江村八十千和:あや 茶渡泰虎:さや 草鹿やちる:かや 行木竜ノ介:やら 毒ヶ峰リルカ:たら 銀城空吾:か 月島秀九郎:たさ 雪緒・ハンス・フォラルルベルナ:やは 沓澤ギリコ:か 獅子河原萌笑:さま'
+ const names=new Map(chars.split(' ').map(x=>x.split(':')))
+ const kana=['あいうえおぁぃぅぇぉ','かきくけこ','さしすせそ','たちつてとっ','なにぬねの','はひふへほ','まみむめも','やゆよゃゅょ','らりるれろ','わをん']
+ const alphabet=ja?'あかさたなはまやらわ':ru?'АБВГДЕЁЖЗИЙКЛМНОПРСТУФХЦЧШЩЪЫЬЭЮЯ':'ABCDEFGHIJKLMNOPQRSTUVWXYZ'
+ function initial(v){
+  let s=String(v||'').trim().normalize('NFKC').replace(/^[^\p{L}\d]+/u,'')
+  if(ja){let c=s.normalize('NFD')[0]||'';if(/[ァ-ヶ]/.test(c))c=String.fromCharCode(c.charCodeAt(0)-96)
+   return alphabet[kana.findIndex(a=>c&&a.includes(c))]||''}
+  if(!ru)s=s.normalize('NFD')
+  let c=s[0]?.toUpperCase();return c&&alphabet.includes(c)?c:''
+ }
+ const keyword={"KW-1.01": "さ", "KW-1.02": "あ", "KW-1.03": "あ", "KW-1.04": "か", "KW-1.05": "は", "KW-1.06": "か", "KW-1.07": "さ", "KW-1.08": "か", "KW-1.09": "か", "KW-1.10": "さ", "KW-1.11": "さ", "KW-1.12": "か", "KW-1.13": "は", "KW-1.14": "は", "KW-1.15": "ら", "KW-1.16": "か", "KW-1.17": "か", "KW-1.18": "か", "KW-1.19": "は", "KW-1.20": "あ", "KW-1.21": "か", "KW-1.22": "あ", "KW-1.23": "か", "KW-1.24": "さ", "KW-1.25": "さ", "KW-2.01": "は", "KW-2.02": "さ", "KW-2.03": "わ", "KW-2.04": "さ", "KW-2.05": "さ", "KW-2.06": "ら", "KW-2.07": "さ", "KW-2.08": "か", "KW-2.09": "は", "KW-2.10": "は", "KW-2.11": "ら", "KW-2.12": "は", "KW-2.13": "さ", "KW-2.14": "さ", "KW-2.15": "や", "KW-2.16": "か", "KW-2.17": "ら", "KW-2.18": "さ", "KW-2.19": "か", "KW-2.20": "は", "KW-2.21": "ら", "KW-2.22": "さ", "KW-2.23": "あ", "KW-2.24": "さ", "KW-3.01": "さ", "KW-3.02": "は", "KW-3.03": "あ", "KW-3.04": "さ", "KW-3.05": "あ", "KW-3.06": "ま", "KW-3.07": "さ", "KW-3.08": "さ", "KW-3.09": "ら", "KW-3.10": "は", "KW-3.11": "か", "KW-3.12": "か", "KW-3.13": "は", "KW-3.14": "あ", "KW-3.15": "は", "KW-3.16": "は", "KW-3.17": "か", "KW-3.18": "ら", "KW-3.19": "あ", "KW-3.20": "な", "KW-3.21": "か", "KW-3.22": "さ", "KW-3.23": "は", "KW-3.24": "や", "KW-3.25": "さ", "KW-3.26": "さ", "KW-3.27": "あ", "KW-3.28": "か", "KW-4.01": "あ", "KW-4.02": "は", "KW-4.03": "#", "KW-4.04": "は", "KW-4.05": "か", "KW-4.06": "ら", "KW-4.07": "ら", "KW-4.08": "さ", "KW-4.09": "や", "KW-4.10": "か"}
+ const state=new Map()
+ window.bdLetters=(id,rows,render)=>{
+  if(state.has(id))return state.get(id)
+  const map=new Map(),used=new Set()
+  for(const x of rows){
+   let keys=[]
+   if(id==='characters'){
+    keys=ja&&names.has(x.ja)?[...names.get(x.ja)]:(ja?x.ja:x.name).split(/[\s・]+/).map(initial)
+   }else if(id==='keyword_cards'){
+    let title=x[6]||''
+    keys=ja?[keyword[x[0]]||initial(title)]:[initial(ru?title.split(' · ').pop():title)]
+   }else keys=ja?[initial(x.reading)||initial(x.ja)]:[initial(x.ru),initial(x.reading_ru),initial(x.fandom_ru),...Array.from((x.ru||'').matchAll(/[“«]([^”»]+)/g),m=>initial(m[1]))]
+   keys=keys.filter(Boolean);if(!keys.length)keys=['#']
+   map.set(x,keys);keys.forEach(k=>used.add(k))
+  }
+  let chosen=''
+  const strip=document.createElement('div')
+  strip.className='bd-letters';strip.setAttribute('role','group');strip.setAttribute('aria-label',ja?'五十音':ru?'По первой букве':'Initial letter')
+  const api={matches:x=>!chosen||map.get(x)?.includes(chosen),get active(){return !!chosen}}
+  state.set(id,api)
+  for(const k of ['',...alphabet,...(used.has('#')?['#']:[])]){
+   const b=document.createElement('button');b.type='button';b.textContent=k||(ja?'すべて':ru?'Все':'All')
+   b.disabled=!!k&&!used.has(k);b.setAttribute('aria-pressed',String(!k))
+   if(k==='#')b.title=ja?'その他・読み不明':ru?'Другие написания':'Other entries'
+   b.onclick=()=>{chosen=chosen===k?'':k;Array.from(strip.children).forEach(n=>n.setAttribute('aria-pressed','false'));(chosen?b:strip.firstChild).setAttribute('aria-pressed','true');render()}
+   strip.append(b)
+  }
+  document.querySelector('#'+id+' > .tools').after(strip)
+  return api
+ }
+})()
